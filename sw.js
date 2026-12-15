@@ -1,5 +1,5 @@
 /* 圖片排版產生器 service worker：離線可用＋接收 Android「分享」進來的圖片 */
-const VERSION = 'lg-v42';
+const VERSION = 'lg-v43';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -7,8 +7,9 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
+  // 只刪自己的舊版：cormort.github.io 上的其他專案共用同一網域的快取空間
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'lg-share').map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('lg-') && k !== VERSION && k !== 'lg-share').map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
