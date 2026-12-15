@@ -21,6 +21,14 @@ jobs:
       - name: index.html 與 src/ 同步
         run: node build.mjs --check
 
+      # runner 預設沒有中文字型，字會變成較窄的替代字符，量到的文字寬度就不準
+      - name: 安裝中文字型
+        run: |
+          fc-list :lang=zh-tw | wc -l
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
+          fc-match sans-serif:lang=zh-tw | tee /dev/stderr | grep -q 'CJK'
+
       - name: 找瀏覽器
         run: |
           for p in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/microsoft-edge; do
