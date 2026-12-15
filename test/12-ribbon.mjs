@@ -68,9 +68,11 @@ test('功能區：桌面才有、手機不會擠壞（手機維持原本的分�
 });
 
 test('功能區：視窗變窄時會提示「還有更多」，並能捲過去', async ({ page }) => {
-  /* 1100px 以下「常用」還會溢出；1200 以上收緊後就放得下了（下一條測試驗這件事） */
+  /* 直接把功能區收到 500px 製造溢出，不靠視窗寬度：內容多寬取決於字型，
+     CI 的 Linux 沒有中文字型、字比較窄，920px 就放得下，測試會誤報 */
   await page.viewport(920, 860, false);
-  await page.run('new Promise(r=>setTimeout(r,150))');
+  await page.run(`(()=>{document.getElementById('rbody').style.maxWidth='500px';dispatchEvent(new Event('resize'))})()`);
+  await page.run('new Promise(r=>setTimeout(r,200))');
   const got = await page.run(`(async()=>{
     const rb=document.getElementById('rbody'),more=document.getElementById('ribMore'),rib=document.getElementById('ribbon');
     const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -79,12 +81,13 @@ test('功能區：視窗變窄時會提示「還有更多」，並能捲過去',
     const afterScroll={left:Math.round(rb.scrollLeft),over:rib.classList.contains('over')};
     return {narrow,afterScroll};
   })()`);
-  ok(got.narrow.canScroll, '920px 下功能區應該需要橫向捲動');
+  ok(got.narrow.canScroll, '收到 500px 的功能區應該需要橫向捲動');
   eq(got.narrow.moreHidden, false, '有溢出時「»」按鈕要出現');
   eq(got.narrow.over, true, '有溢出時要顯示右側渐層');
   ok(got.afterScroll.left > got.narrow.left + 80, '按「»」要真的捲過去：' + got.afterScroll.left);
 
   /* 夠寬時不該有提示 */
+  await page.run(`document.getElementById('rbody').style.maxWidth=''`);
   await page.viewport(2200, 1200, false);
   await page.run('new Promise(r=>setTimeout(r,300))');
   const wide = await page.run(`(()=>{const rb=document.getElementById('rbody');
