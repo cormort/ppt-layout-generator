@@ -125,13 +125,46 @@ def({id:'cRadar',cat:'chart',name:'圖表・雷達圖',hint:'多面向評分、�
   return s+chartNote(c);
 }});
 
-/* 單圖完整呈現：截圖、公文、示意圖裁掉就沒有意義，所以整張放進去；底色襯一塊讓各種比例都站得住 */
-def({id:'figure',cat:'grid',name:'單圖・完整不裁切',hint:'1 張截圖、圖表或文件；整張完整呈現不裁切，內文是圖下的圖說',ratios:ALLR,render(c){
-  const h=hdr(c,{tMax:56}),P=PAD(),k=FS,im=c.imgs[0],cap=c.t.body?wrap(c.t.body,W-2*P,24,c.bf).slice(0,2):[];
-  const capH=cap.length?cap.length*24*k*1.5+26:0,bot=H-Math.max(P*.6,footH()?footH()+16:0)-capH,y=h.y-8,w=W-2*P,hh=bot-y,m=22,iw=im.w||16,ih=im.h||9;
-  const sc=Math.min((w-2*m)/iw,(hh-2*m)/ih),dw=iw*sc,dh=ih*sc,ix=P+(w-dw)/2,iy=y+(hh-dh)/2;
-  return bg(c.col.paper||'#ffffff')+h.s+`<rect x="${P}" y="${f1(y)}" width="${w}" height="${f1(hh)}" rx="18" fill="${tSoft(c)}"/>`
-    /* 使用者自己裁切過（crop）的照片，在完整的框裡一樣套用裁切 */
-    +IMG(im,ix,iy,dw,dh)+`<rect x="${f1(ix)}" y="${f1(iy)}" width="${f1(dw)}" height="${f1(dh)}" fill="none" stroke="${c.col.dk?'rgba(255,255,255,.25)':'rgba(0,0,0,.14)'}" stroke-width="2"/>`
-    +T(cap,{x:P,y:bot+26+24*k*.8,size:24,lh:1.5,fill:c.col.mute,font:c.bf});
+/* 完整呈現照片：截圖、公文、示意圖裁掉就沒有意義，所以整張放進去；底色襯一塊讓各種比例都站得住。
+   1–6 張自動排格；有項目時照片在左（直式在上）、文字在右（直式在下） */
+function fitGrid(ims,x,y,w,h,gap){
+  const n=ims.length;let best=null;
+  for(let nc=1;nc<=n;nc++){const nr=Math.ceil(n/nc),cw=(w-(nc-1)*gap)/nc,ch=(h-(nr-1)*gap)/nr;if(cw<=0||ch<=0)continue;
+    const L=ims.map((im,i)=>{const iw=im.w||16,ih=im.h||9,sc=Math.min(cw/iw,ch/ih),r=Math.floor(i/nc),inRow=Math.min(nc,n-r*nc),x0=x+(w-inRow*cw-(inRow-1)*gap)/2;
+      return{im,w:iw*sc,h:ih*sc,x:x0+(i%nc)*(cw+gap)+(cw-iw*sc)/2,y:y+r*(ch+gap)+(ch-ih*sc)/2}});
+    const area=L.reduce((a,o)=>a+o.w*o.h,0);if(!best||area>best.area)best={area,L}}
+  return best?best.L:[];
+}
+def({id:'figure',cat:'grid',name:'圖文・照片完整不裁切',hint:'1–6 張截圖、圖表或文件，整張呈現不裁切；內文是圖說，有項目時照片在左、文字在右',ratios:ALLR,render(c){
+  const h=hdr(c,{tMax:56}),P=PAD(),k=FS,cap=c.t.body?wrap(c.t.body,W-2*P,24,c.bf).slice(0,2):[];
+  /* 示意圖只放一張；使用者自己選的照片才全部排進來 */
+  const demo=samples.some(o=>o.src===c.imgs[0].src||o.data===c.imgs[0].src),ims=demo||c.single?c.imgs.slice(0,1):c.imgs.slice(0,6);
+  const capH=cap.length?cap.length*24*k*1.5+26:0,bot=H-Math.max(P*.6,footH()?footH()+16:0)-capH,y=h.y-8,w=W-2*P,hh=bot-y,m=22;
+  const it=String(c.t.items||'').trim()?items(c):[],wide=W>H;
+  /* 旁邊只有幾個字時，把寬度讓給照片（截圖裡的字才看得清楚） */
+  const few=it.reduce((n,o)=>n+(o.a+(o.b||'')+(o.c||'')).length,0)<=30;
+  const pw=it.length&&wide?w*(few?.74:.58):w,ph=it.length&&!wide?hh*.52:hh;
+  let s=bg(c.col.paper||'#ffffff')+h.s+`<rect x="${P}" y="${f1(y)}" width="${f1(pw)}" height="${f1(ph)}" rx="18" fill="${tSoft(c)}"/>`;
+  for(const o of fitGrid(ims,P+m,y+m,pw-2*m,ph-2*m,18))s+=IMG(o.im,o.x,o.y,o.w,o.h)
+    +`<rect x="${f1(o.x)}" y="${f1(o.y)}" width="${f1(o.w)}" height="${f1(o.h)}" fill="none" stroke="${c.col.dk?'rgba(255,255,255,.25)':'rgba(0,0,0,.14)'}" stroke-width="2"/>`;
+  if(it.length){
+    const tx=wide?P+pw+48:P,ty=wide?y:y+ph+30,tw0=(wide?w-pw-48:w)-54,avail=bot-ty;
+    const lay=sz=>it.map(o=>{const al=wrap(o.a,tw0,sz,c.tf,700),bl=wrap([o.b,o.c].filter(Boolean).join('　'),tw0,sz*.76,c.bf);
+      return{al,bl,h:al.length*sz*k*1.3+(bl.length?bl.length*sz*.76*k*1.5+4:0)+sz*k*.75}});
+    const tall=L=>L.reduce((a,r)=>a+r.h,0);
+    let sz=34,L=lay(sz);while(sz>18&&tall(L)>avail){sz-=1;L=lay(sz)}
+    let yy=ty+Math.max(0,(avail-tall(L))*.4);const bs=sz*k*.95;
+    L.forEach((r,i)=>{if(yy+r.h-sz*k*.75>bot+4){yy=1e9;return}
+      s+=bullet(c,tx,yy+sz*k*.62-bs/2,bs,i,'num')+T(r.al,{x:tx+54,y:yy+sz*k*.95,size:sz,lh:1.3,fill:c.col.ink,font:c.tf,weight:700})
+        +T(r.bl,{x:tx+54,y:yy+r.al.length*sz*k*1.3+4+sz*.76*k,size:f1(sz*.76),lh:1.5,fill:c.col.mute,font:c.bf});yy+=r.h});
+  }
+  return s+T(cap,{x:P,y:bot+26+24*k*.8,size:24,lh:1.5,fill:c.col.mute,font:c.bf});
 }});
+/* 這一頁選了照片、版型卻不會畫出來時，換成看得到照片的版本；文字放不下就回 null（維持原版型） */
+const photoHidden=p=>p.sel.length>0&&!usesPhoto(TPLBY[tplFor(p.tpl)]);
+function withPhotos(p){
+  const t=TPLBY[p.tpl];if(!p.sel.length||p.tpl==='tTable'||t.cat==='chart'||t.cat==='map')return null;
+  const q={...p,tpl:'figure'};
+  if(!q.items.trim()&&q.body.trim()){q.items=q.body.split('\n').filter(s=>s.trim()).join('\n');q.body=''}
+  return withState(ovOf(q),()=>overflowNote(renderSVG(TPLBY.figure,imgsOf(q.sel,'thumb'),'wp_'),TPLBY.figure))?null:q;
+}

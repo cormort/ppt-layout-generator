@@ -127,7 +127,7 @@ test('匯出前會提醒還沒補照片（PPTX／HTML／講義共用）', async 
     S.ratio='16:9';
     S.pages=[cleanPage({tpl:'wall',title:'照片頁',body:'',items:'',notes:''}),
       cleanPage({tpl:'tList',title:'文字頁',body:'',items:'甲|說明',notes:''})];
-    S.cur=0;
+    usePage(0);   /* askPhoto 會先存目前這一頁，不同步的話檢查到的是預設封面 */
     const miss=missingPhotoPages();
     const ok1=askPhoto();      /* 第一次：只提醒 */
     const ok2=askPhoto();      /* 四秒內再按：直接匯出 */

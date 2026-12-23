@@ -69,7 +69,7 @@ async function readSlide(z,part,cache){
       if(ch){const r=rels.get(relAttr(ch,'id'));charts.push({target:r&&r.target,box:map(boxOf(kid(c,'xfrm')))});continue}
       const tbl=allNS(c,'tbl')[0];if(!tbl)continue;
       tables.push({rows:allNS(tbl,'tr').map(tr=>allNS(tr,'tc').map(tc=>allNS(tc,'p').map(paraText).join(' ').replace(/\s+/g,' ').trim())),box:map(boxOf(kid(c,'xfrm')))})}
-    else if(ln==='pic'){const id=relAttr(allNS(c,'blip')[0],'embed'),r=id&&rels.get(id),b=map(boxOf(kid(kid(c,'spPr'),'xfrm')));if(r&&r.target&&b)pics.push({target:r.target,box:b})}
+    else if(ln==='pic'){const id=relAttr(allNS(c,'blip')[0],'embed'),r=id&&rels.get(id),b=map(boxOf(kid(kid(c,'spPr'),'xfrm')));if(r&&r.target&&b)pics.push({target:r.target,box:b,base:allNS(c,'cNvPr')[0]?.getAttribute('name')==='版面底圖'})}
     else if(ln==='AlternateContent'){const ch=kid(c,'Choice')||kid(c,'Fallback');if(ch)walk(ch,T)}
   }};
   const tree=allNS(doc,'spTree')[0];if(tree)walk(tree,{sx:1,sy:1,dx:0,dy:0});
@@ -181,13 +181,20 @@ async function pagesFromPptx(u8,{withImages=true,onStep}={}){
     onStep&&onStep(i,ids.length);
     const sl=await readSlide(z,ids[i].target,cache);
     charts+=sl.chartsFailed;
-    const p=classifySlide(sl,i,W0,H0),sel=[];
+    const p=classifySlide(sl,i,W0,H0),sel=[],back=new Set(),base=new Set();
     if(withImages)for(const pic of sl.pics.filter(q=>q.box.w*q.box.h>=W0*H0*.03).sort((a,b)=>b.box.w*b.box.h-a.box.w*a.box.h).slice(0,6)){
       const ext=pic.target.split('.').pop().toLowerCase();if(!IMG_MIME[ext])continue;
       if(!media.has(pic.target)){let id=0;try{const b=new Blob([await z.bytes(pic.target)],{type:IMG_MIME[ext]}),bmp=await createImageBitmap(b);id=(await makeItem(pic.target.split('/').pop(),bmp)).id;if(bmp.close)bmp.close()}catch(e){console.warn('pptx image',pic.target,e)}media.set(pic.target,id)}
       const id=media.get(pic.target);if(id&&!sel.includes(id))sel.push(id);
+      /* 幾乎蓋滿整頁的是底圖，不算內容照片；本工具輸出的「版面底圖」連文字頁都有，更不必提醒沒顯示 */
+      if(id&&pic.base)base.add(id);
+      if(id&&pic.box.w*pic.box.h>=W0*H0*.9)back.add(id);
     }
-    const cp=cleanPage(p);cp.tpl=tplFor(cp.tpl);pages.push({...cp,sel});
+    const cp=cleanPage(p);cp.tpl=tplFor(cp.tpl);
+    /* 截圖、示意圖要看得到：文字版型不畫照片，「大標題」會裁切並疊漸層，都改成完整呈現的圖文版型 */
+    const own=sel.filter(id=>!back.has(id)),pg={...cp,sel};
+    if(photoHidden(pg))pg.sel=sel.filter(id=>!base.has(id));
+    pages.push((own.length&&(photoHidden(pg)||pg.tpl==='ocean')&&withPhotos({...pg,sel:own}))||pg);
     for(const x of p.extra||[]){const xp=cleanPage(x);xp.tpl=tplFor(xp.tpl);pages.push({...xp,sel:[]})}
   }
   return{pages,charts,images:[...media.values()].filter(Boolean).length};

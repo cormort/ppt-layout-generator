@@ -5,15 +5,25 @@ function numOf(s){
   if(!m)return null;const v=parseFloat(m[0]);return neg?-v:v;
 }
 function chartRows(items){return String(items||'').split('\n').map(s=>s.trim()).filter(Boolean).map(l=>l.split(/[|｜]/).map(v=>v.trim()))}
+/* 第一列是不是欄名：完全沒有數字，或數字只是名稱的一部分（114年度、12月較上月底增減），而後面的列才是真的數值 */
+const isVal=v=>numOf(v)!==null&&/^[(（+\-−－＄$\s]*(?:NT\$?|US\$?)?\s*[\d,，.]+\s*[%％]?\s*[^\d\s]{0,3}\s*[)）]?$/i.test(v)&&!/[年月季週度]$/.test(v);
+function hasHead(rows){
+  if(!rows.length)return false;const f=rows[0].slice(1);
+  if(f.every(v=>numOf(v)===null))return true;
+  if(rows.length<2)return false;
+  /* 左上角空白、下一列有類別名稱：PowerPoint 圖表匯入就是這個樣子，欄名可能剛好是 2024、2025 */
+  if(!rows[0][0]&&rows[1][0])return true;
+  return !f.some(isVal)&&rows.slice(1).some(r=>r.slice(1).some(isVal));
+}
 /* 「數字表格」：至少 2 列資料、最多 5 欄，第一欄以外八成以上是數字（第一列可以是欄名） */
 function isNumericTable(items){
-  let rows=chartRows(items);if(rows.length&&rows[0].slice(1).every(v=>numOf(v)===null))rows=rows.slice(1);
+  let rows=chartRows(items);if(hasHead(rows))rows=rows.slice(1);
   const cells=rows.flatMap(r=>r.slice(1));
   return rows.length>=2&&cells.length>0&&Math.max(...rows.map(r=>r.length))<=5&&cells.filter(v=>numOf(v)!==null).length/cells.length>=.8;
 }
 /* 依資料挑圖表：第一欄像時間（年、月、季）且資料多→折線；只有一組數值、每列都是正數且 ≤8 列→可用環圈，但預設仍給長條 */
 function chartKind(items){
-  let rows=chartRows(items);if(rows.length&&rows[0].slice(1).every(v=>numOf(v)===null))rows=rows.slice(1);
+  let rows=chartRows(items);if(hasHead(rows))rows=rows.slice(1);
   const timeLike=rows.filter(r=>/(\d{2,4}\s*年|年度|^\d{2,4}$|月|Q[1-4]|季|週)/.test(r[0])).length>=rows.length*.7;
   if(timeLike&&rows.length>=5)return 'cLine';
   if(rows.some(r=>r[0].length>8)||rows.length>10)return 'cHbar';
@@ -21,7 +31,7 @@ function chartKind(items){
 }
 function chartData(c){
   let rows=chartRows(c.t.items);const isNum=r=>r.slice(1).some(v=>numOf(v)!==null);
-  let head=null;if(rows.length>1&&!isNum(rows[0]))head=rows.shift();
+  let head=null;if(rows.length>1&&hasHead(rows))head=rows.shift();
   /* 沒有數字時用示意資料，版型縮圖才看得出是什麼圖 */
   const sample=!rows.some(isNum);if(sample){head=null;rows=[['第一季','32'],['第二季','45'],['第三季','38'],['第四季','56']]}
   const ns=Math.min(4,Math.max(1,...rows.map(r=>r.length-1)));

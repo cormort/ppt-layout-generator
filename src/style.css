@@ -228,12 +228,12 @@ dialog.chkdlg .chkl{flex:1 1 auto;min-height:0}
 .chkl b{grid-row:1;grid-column:1;white-space:nowrap}
 .chkl .k{grid-row:1;grid-column:2;font-size:11px;border-radius:99px;padding:1px 8px;background:var(--chip);color:var(--muted);white-space:nowrap}
 .chkl .k-overflow{background:#fde8e4;color:#a33b28}
-.chkl .k-photo{background:#e8f0fb;color:#1d5fa8}
+.chkl .k-photo,.chkl .k-hidden{background:#e8f0fb;color:#1d5fa8}
 .chkl .k-title,.chkl .k-dupe{background:#fdf3e0;color:#8a6516}
 .chkl .t{grid-row:1;grid-column:3;min-width:0;overflow-wrap:anywhere}
 .chkl .h{grid-row:2;grid-column:3;font-size:12px;color:var(--muted)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chkl .k-overflow{background:#3a201c;color:#f0a898}
-  :root:not([data-theme="light"]) .chkl .k-photo{background:#16243a;color:#9dc2f0}
+  :root:not([data-theme="light"]) .chkl .k-photo,:root:not([data-theme="light"]) .chkl .k-hidden{background:#16243a;color:#9dc2f0}
   :root:not([data-theme="light"]) .chkl .k-title{background:#332a16;color:#e8cf9a}}
 .dlg .dh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .dlg .db{flex:1 1 auto;min-height:0;overflow:auto}

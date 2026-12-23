@@ -69,7 +69,7 @@ def({id:'tGrid',cat:'text',name:'文字・重點方格',hint:'不用圖片；項
   return tPaper(c)+h.s+s;
 }});
 
-def({id:'tTable',cat:'text',name:'文字・表格',hint:'不用圖片；項目每行一列、用「|」分欄，第一行是表頭',ratios:TXR,render(c){
+def({id:'tTable',cat:'text',name:'文字・表格',hint:'不用圖片；項目每行一列、用「|」分欄，第一行是表頭；內文放在表格下方當說明',ratios:TXR,render(c){
   const h=head(c),k=FS,x0=TP(),W0=W-2*TP(),top=h.y;
   let R=String(c.t.items||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>s.split(/[|｜]/).map(v=>v.trim()));
   if(!R.length)R=[['項目','說明'],['範例','每行一列，用「|」分隔欄位']];R=R.slice(0,18);
@@ -79,18 +79,24 @@ def({id:'tTable',cat:'text',name:'文字・表格',hint:'不用圖片；項目�
   const wt=(i,j)=>i===0||j===0?700:400,fo=(i,j)=>i===0?c.tf:c.bf;
   const lay=sz=>R.map((r,i)=>cw.map((w,j)=>wrap(r[j]||'',w-36,sz,fo(i,j),wt(i,j))));
   const rh=(L,sz)=>L.map(cells=>Math.max(1,...cells.map(l=>l.length))*sz*k*1.4+sz*k*.95);
-  let sz=28,L=lay(sz);while(sz>15&&rh(L,sz).reduce((a,b)=>a+b,0)>TBOTTOM()-top){sz-=1;L=lay(sz)}
+  /* 內文是表格下方的說明，最多占四成高度；再多就截斷，由容量提醒告知 */
+  const room=TBOTTOM()-top,note=q=>wrap(c.t.body,W0,q,c.bf).filter(Boolean);let ns=24,nl=note(ns);
+  while(ns>16&&nl.length*ns*k*1.5>room*.4){ns-=1;nl=note(ns)}
+  nl=nl.slice(0,Math.max(1,Math.floor(room*.4/(ns*k*1.5))));
+  const TB=TBOTTOM()-(nl.length?nl.length*ns*k*1.5+34:0);
+  let sz=28,L=lay(sz);while(sz>15&&rh(L,sz).reduce((a,b)=>a+b,0)>TB-top){sz-=1;L=lay(sz)}
   /* 列數少時把列高撐開（最多 2.2 倍），表格才不會擠在標題下面、下面留一大片白 */
-  const baseH=rh(L,sz),availT=TBOTTOM()-top,nat=baseH.reduce((a,b)=>a+b,0);
+  const baseH=rh(L,sz),availT=TB-top,nat=baseH.reduce((a,b)=>a+b,0);
   const hs=nat<availT*.92?baseH.map(h=>h*Math.min(2.2,availT*.92/nat)):baseH;
   let s='',y=top;
-  for(let i=0;i<R.length;i++){if(y+hs[i]>TBOTTOM()+4)break;
+  for(let i=0;i<R.length;i++){if(y+hs[i]>TB+4)break;
     const textH=Math.max(1,...L[i].map(l=>l.length))*sz*k*1.4;
     const ty=y+Math.max(0,(hs[i]-textH-sz*k*.5)/2);
     s+=`<rect x="${x0}" y="${f1(y)}" width="${W0}" height="${f1(hs[i])}" fill="${i===0?c.col.main:i%2===0?tSoft(c):'none'}"/>`;
     let x=x0;cw.forEach((w,j)=>{s+=T(L[i][j],{x:x+18,y:ty+sz*k*.45+sz*k,size:sz,lh:1.4,fill:i===0?'#fff':c.col.ink,font:fo(i,j),weight:wt(i,j)});x+=w});
     y+=hs[i]}
-  return tPaper(c)+h.s+s+`<rect x="${x0}" y="${f1(y)}" width="${W0}" height="3" fill="${c.col.main}"/>`;
+  return tPaper(c)+h.s+s+`<rect x="${x0}" y="${f1(y)}" width="${W0}" height="3" fill="${c.col.main}"/>`
+    +T(nl,{x:x0,y:y+34+ns*k*.8,size:ns,lh:1.5,fill:c.col.mute,font:c.bf});
 }});
 
 def({id:'tText',cat:'text',name:'文字・標題＋段落',hint:'不用圖片；內文多段自動縮字，項目接在內文後面當條列',ratios:TXR,render(c){

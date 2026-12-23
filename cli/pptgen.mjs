@@ -251,7 +251,7 @@ try {
       const orig=tplFrom,unknown=[];
       window.tplFrom=v=>{const r=orig(v);if(String(v||'').trim()&&!r)unknown.push(String(v).trim());return r};
       try{if(${!isPptx})importOutline(${JSON.stringify(md)},'replace')}finally{window.tplFrom=orig}
-      if(suiteId)applySuite(suiteId,{colors:false});
+      if(suiteId&&${!isPptx})applySuite(suiteId,{colors:false});
       return JSON.stringify({bad,unknown:[...new Set(unknown)]});
     })()`);
     const { bad, unknown } = JSON.parse(setup);
@@ -261,6 +261,8 @@ try {
       fromPptx = JSON.parse(await app.run(`(async()=>{const b=Uint8Array.from(atob(${JSON.stringify(pptxB64)}),c=>c.charCodeAt(0));
         const r=await pagesFromPptx(b,{withImages:${cmd !== 'from-pptx' && !flags['no-images']}});
         S.pages=r.pages.slice(0,MAXPAGES);usePage(0);drawLib();
+        /* 套裝要等頁面讀進來才套得到版型；顏色與字型前面已經設好 */
+        ${style.suite ? `applySuite(${JSON.stringify(style.suite)},{colors:false});` : ''}
         return JSON.stringify({charts:r.charts,images:r.images,outline:outlineOf(S.pages)})})()`));
     }
     if (cmd === 'doctor') {
@@ -270,7 +272,7 @@ try {
         for(const o of rep.issues)if(o.fix){const w=fixIssue(o);if(w)plan.push(w)}
         return JSON.stringify({issues:rep.issues,stats:rep.stats,plan,outline:outlineOf(S.pages)});
       })()`));
-      const KIND = { overflow: '文字放不下', photo: '缺照片', title: '沒有標題', dupe: '標題重複' };
+      const KIND = { overflow: '文字放不下', photo: '缺照片', hidden: '照片沒顯示', title: '沒有標題', dupe: '標題重複' };
       let by = {};
       const tally = () => { by = {}; for (const o of r.issues) by[o.kind] = (by[o.kind] || 0) + 1; };
       tally();
@@ -335,7 +337,7 @@ try {
     if (bad.length) fail(bad.join('；'));
     /* build／preview 加 --doctor：輸出前先健檢（--fix 會先在記憶體裡修好，不動大綱檔） */
     if (flags.doctor && (cmd === 'build' || cmd === 'preview')) {
-      const KIND = { overflow: '文字放不下', photo: '缺照片', title: '沒有標題', dupe: '標題重複' };
+      const KIND = { overflow: '文字放不下', photo: '缺照片', hidden: '照片沒顯示', title: '沒有標題', dupe: '標題重複' };
       const d = JSON.parse(await app.run(`(()=>{
         const before=deckCheck(),plan=[];
         if(${!!flags.fix})for(const o of before.issues)if(o.fix){const w=fixIssue(o);if(w)plan.push(w)}

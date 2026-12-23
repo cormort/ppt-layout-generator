@@ -2,7 +2,7 @@
    單頁看縮圖很難發現問題（十幾頁之後更是如此），所以做成一份可以點進去改的清單。
    逐字稿缺漏只算總數，不逐頁列 —— 三十頁沒逐字稿會變成一張三十列的清單，反而沒人看。 */
 function deckCheck(){
-  const issues=[],seen=new Map(),missPhoto=[];
+  const issues=[],seen=new Map(),missPhoto=[],hidden=[];
   let noNotes=0,photoPages=0,placeholder=0;
   S.pages.forEach((p,i)=>{
     const tpl=TPLBY[tplFor(p.tpl)]||TPLBY[p.tpl];
@@ -22,6 +22,7 @@ function deckCheck(){
       hint:'縮短文字、拆成兩頁，或到「版型」換一個放得下的',fix:'tpl'});
     const needPhoto=usesPhoto(tpl);
     if(needPhoto)photoPages++;
+    if(photoHidden(p))hidden.push(i);
     if(needPhoto&&!p.sel.length){placeholder++;missPhoto.push(i)}
     const title=String(p.title||'').trim();
     if(!title)issues.push({i,kind:'title',text:'沒有標題',hint:'在「內容」分頁補上標題',fix:'title'});
@@ -38,10 +39,16 @@ function deckCheck(){
       hint:'到「照片」分頁選照片；封面可以直接一鍵換成純文字封面',
       fix:missPhoto.every(i=>typeof roleOf==='function'&&roleOf(S.pages[i])==='cover')?'photo':''});
   }
+  if(hidden.length){
+    const list=hidden.slice(0,8).map(i=>i+1).join('、')+(hidden.length>8?'…':'');
+    issues.push({i:hidden[0],kind:'hidden',pages:hidden,text:`${hidden.length} 頁選了照片，但版型不會顯示（第 ${list} 頁）`,
+      hint:'換成「圖文・照片完整不裁切」就看得到；不需要照片時，到「照片」分頁取消選取',
+      fix:hidden.some(i=>withPhotos(S.pages[i]))?'hidden':''});
+  }
   issues.sort((a,b)=>a.i-b.i||a.kind.localeCompare(b.kind));
   return {issues,stats:{pages:S.pages.length,noNotes,photoPages,placeholder}};
 }
-const CHK_NAME={overflow:'文字放不下',photo:'缺照片',title:'沒有標題',dupe:'標題重複'};
+const CHK_NAME={overflow:'文字放不下',photo:'缺照片',hidden:'照片沒顯示',title:'沒有標題',dupe:'標題重複'};
 /* 找一個這一頁放得下的版型：先同分類，再全部；最多試 40 個 */
 function fitTplFor(p){
   const base=TPLBY[tplFor(p.tpl)],seen=new Set();
@@ -78,6 +85,12 @@ function fixIssue(o){
       return `第 ${list} 頁換成純文字封面「${TPLBY[id].name}」`;
     }
     return '';
+  }
+  if(o.kind==='hidden'){
+    const done=[];
+    for(const idx of o.pages||[o.i]){const q=S.pages[idx]&&photoHidden(S.pages[idx])&&withPhotos(S.pages[idx]);if(!q)continue;
+      S.pages[idx]=q;done.push(idx+1);if(S.cur===idx)usePage(idx)}
+    return done.length?`第 ${done.slice(0,5).join('、')}${done.length>5?'…':''} 頁換成「${TPLBY.figure.name}」`:'';
   }
   if(o.kind==='overflow'){
     const id=fitTplFor(p);if(!id)return '';

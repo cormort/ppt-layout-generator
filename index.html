@@ -245,12 +245,12 @@ dialog.chkdlg .chkl{flex:1 1 auto;min-height:0}
 .chkl b{grid-row:1;grid-column:1;white-space:nowrap}
 .chkl .k{grid-row:1;grid-column:2;font-size:11px;border-radius:99px;padding:1px 8px;background:var(--chip);color:var(--muted);white-space:nowrap}
 .chkl .k-overflow{background:#fde8e4;color:#a33b28}
-.chkl .k-photo{background:#e8f0fb;color:#1d5fa8}
+.chkl .k-photo,.chkl .k-hidden{background:#e8f0fb;color:#1d5fa8}
 .chkl .k-title,.chkl .k-dupe{background:#fdf3e0;color:#8a6516}
 .chkl .t{grid-row:1;grid-column:3;min-width:0;overflow-wrap:anywhere}
 .chkl .h{grid-row:2;grid-column:3;font-size:12px;color:var(--muted)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chkl .k-overflow{background:#3a201c;color:#f0a898}
-  :root:not([data-theme="light"]) .chkl .k-photo{background:#16243a;color:#9dc2f0}
+  :root:not([data-theme="light"]) .chkl .k-photo,:root:not([data-theme="light"]) .chkl .k-hidden{background:#16243a;color:#9dc2f0}
   :root:not([data-theme="light"]) .chkl .k-title{background:#332a16;color:#e8cf9a}}
 .dlg .dh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .dlg .db{flex:1 1 auto;min-height:0;overflow:auto}
@@ -1641,7 +1641,7 @@ def({id:'tGrid',cat:'text',name:'文字・重點方格',hint:'不用圖片；項
   return tPaper(c)+h.s+s;
 }});
 
-def({id:'tTable',cat:'text',name:'文字・表格',hint:'不用圖片；項目每行一列、用「|」分欄，第一行是表頭',ratios:TXR,render(c){
+def({id:'tTable',cat:'text',name:'文字・表格',hint:'不用圖片；項目每行一列、用「|」分欄，第一行是表頭；內文放在表格下方當說明',ratios:TXR,render(c){
   const h=head(c),k=FS,x0=TP(),W0=W-2*TP(),top=h.y;
   let R=String(c.t.items||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>s.split(/[|｜]/).map(v=>v.trim()));
   if(!R.length)R=[['項目','說明'],['範例','每行一列，用「|」分隔欄位']];R=R.slice(0,18);
@@ -1651,18 +1651,24 @@ def({id:'tTable',cat:'text',name:'文字・表格',hint:'不用圖片；項目�
   const wt=(i,j)=>i===0||j===0?700:400,fo=(i,j)=>i===0?c.tf:c.bf;
   const lay=sz=>R.map((r,i)=>cw.map((w,j)=>wrap(r[j]||'',w-36,sz,fo(i,j),wt(i,j))));
   const rh=(L,sz)=>L.map(cells=>Math.max(1,...cells.map(l=>l.length))*sz*k*1.4+sz*k*.95);
-  let sz=28,L=lay(sz);while(sz>15&&rh(L,sz).reduce((a,b)=>a+b,0)>TBOTTOM()-top){sz-=1;L=lay(sz)}
+  /* 內文是表格下方的說明，最多占四成高度；再多就截斷，由容量提醒告知 */
+  const room=TBOTTOM()-top,note=q=>wrap(c.t.body,W0,q,c.bf).filter(Boolean);let ns=24,nl=note(ns);
+  while(ns>16&&nl.length*ns*k*1.5>room*.4){ns-=1;nl=note(ns)}
+  nl=nl.slice(0,Math.max(1,Math.floor(room*.4/(ns*k*1.5))));
+  const TB=TBOTTOM()-(nl.length?nl.length*ns*k*1.5+34:0);
+  let sz=28,L=lay(sz);while(sz>15&&rh(L,sz).reduce((a,b)=>a+b,0)>TB-top){sz-=1;L=lay(sz)}
   /* 列數少時把列高撐開（最多 2.2 倍），表格才不會擠在標題下面、下面留一大片白 */
-  const baseH=rh(L,sz),availT=TBOTTOM()-top,nat=baseH.reduce((a,b)=>a+b,0);
+  const baseH=rh(L,sz),availT=TB-top,nat=baseH.reduce((a,b)=>a+b,0);
   const hs=nat<availT*.92?baseH.map(h=>h*Math.min(2.2,availT*.92/nat)):baseH;
   let s='',y=top;
-  for(let i=0;i<R.length;i++){if(y+hs[i]>TBOTTOM()+4)break;
+  for(let i=0;i<R.length;i++){if(y+hs[i]>TB+4)break;
     const textH=Math.max(1,...L[i].map(l=>l.length))*sz*k*1.4;
     const ty=y+Math.max(0,(hs[i]-textH-sz*k*.5)/2);
     s+=`<rect x="${x0}" y="${f1(y)}" width="${W0}" height="${f1(hs[i])}" fill="${i===0?c.col.main:i%2===0?tSoft(c):'none'}"/>`;
     let x=x0;cw.forEach((w,j)=>{s+=T(L[i][j],{x:x+18,y:ty+sz*k*.45+sz*k,size:sz,lh:1.4,fill:i===0?'#fff':c.col.ink,font:fo(i,j),weight:wt(i,j)});x+=w});
     y+=hs[i]}
-  return tPaper(c)+h.s+s+`<rect x="${x0}" y="${f1(y)}" width="${W0}" height="3" fill="${c.col.main}"/>`;
+  return tPaper(c)+h.s+s+`<rect x="${x0}" y="${f1(y)}" width="${W0}" height="3" fill="${c.col.main}"/>`
+    +T(nl,{x:x0,y:y+34+ns*k*.8,size:ns,lh:1.5,fill:c.col.mute,font:c.bf});
 }});
 
 def({id:'tText',cat:'text',name:'文字・標題＋段落',hint:'不用圖片；內文多段自動縮字，項目接在內文後面當條列',ratios:TXR,render(c){
@@ -2181,6 +2187,8 @@ function applySuite(id,{colors=true}={}){
     /* 章節頁若沒有照片，改用不需要照片的章節版型（不然會變成一張示意風景圖） */
     if(role==='sec'&&want&&!p.sel.length)want='secPlain';
     if(!want||!TPLBY[want])continue;
+    /* 封面已經放了照片，就不要換成不顯示照片的封面 */
+    if(role==='cover'&&p.sel.length&&!photoHidden(p)&&!usesPhoto(TPLBY[want]))continue;
     const next=tplFor(want);           /* 目前尺寸不支援時會換成相近的版型 */
     if(next!==p.tpl)n++;
     p.tpl=next;
@@ -2234,15 +2242,25 @@ function numOf(s){
   if(!m)return null;const v=parseFloat(m[0]);return neg?-v:v;
 }
 function chartRows(items){return String(items||'').split('\n').map(s=>s.trim()).filter(Boolean).map(l=>l.split(/[|｜]/).map(v=>v.trim()))}
+/* 第一列是不是欄名：完全沒有數字，或數字只是名稱的一部分（114年度、12月較上月底增減），而後面的列才是真的數值 */
+const isVal=v=>numOf(v)!==null&&/^[(（+\-−－＄$\s]*(?:NT\$?|US\$?)?\s*[\d,，.]+\s*[%％]?\s*[^\d\s]{0,3}\s*[)）]?$/i.test(v)&&!/[年月季週度]$/.test(v);
+function hasHead(rows){
+  if(!rows.length)return false;const f=rows[0].slice(1);
+  if(f.every(v=>numOf(v)===null))return true;
+  if(rows.length<2)return false;
+  /* 左上角空白、下一列有類別名稱：PowerPoint 圖表匯入就是這個樣子，欄名可能剛好是 2024、2025 */
+  if(!rows[0][0]&&rows[1][0])return true;
+  return !f.some(isVal)&&rows.slice(1).some(r=>r.slice(1).some(isVal));
+}
 /* 「數字表格」：至少 2 列資料、最多 5 欄，第一欄以外八成以上是數字（第一列可以是欄名） */
 function isNumericTable(items){
-  let rows=chartRows(items);if(rows.length&&rows[0].slice(1).every(v=>numOf(v)===null))rows=rows.slice(1);
+  let rows=chartRows(items);if(hasHead(rows))rows=rows.slice(1);
   const cells=rows.flatMap(r=>r.slice(1));
   return rows.length>=2&&cells.length>0&&Math.max(...rows.map(r=>r.length))<=5&&cells.filter(v=>numOf(v)!==null).length/cells.length>=.8;
 }
 /* 依資料挑圖表：第一欄像時間（年、月、季）且資料多→折線；只有一組數值、每列都是正數且 ≤8 列→可用環圈，但預設仍給長條 */
 function chartKind(items){
-  let rows=chartRows(items);if(rows.length&&rows[0].slice(1).every(v=>numOf(v)===null))rows=rows.slice(1);
+  let rows=chartRows(items);if(hasHead(rows))rows=rows.slice(1);
   const timeLike=rows.filter(r=>/(\d{2,4}\s*年|年度|^\d{2,4}$|月|Q[1-4]|季|週)/.test(r[0])).length>=rows.length*.7;
   if(timeLike&&rows.length>=5)return 'cLine';
   if(rows.some(r=>r[0].length>8)||rows.length>10)return 'cHbar';
@@ -2250,7 +2268,7 @@ function chartKind(items){
 }
 function chartData(c){
   let rows=chartRows(c.t.items);const isNum=r=>r.slice(1).some(v=>numOf(v)!==null);
-  let head=null;if(rows.length>1&&!isNum(rows[0]))head=rows.shift();
+  let head=null;if(rows.length>1&&hasHead(rows))head=rows.shift();
   /* 沒有數字時用示意資料，版型縮圖才看得出是什麼圖 */
   const sample=!rows.some(isNum);if(sample){head=null;rows=[['第一季','32'],['第二季','45'],['第三季','38'],['第四季','56']]}
   const ns=Math.min(4,Math.max(1,...rows.map(r=>r.length-1)));
@@ -2470,16 +2488,49 @@ def({id:'cRadar',cat:'chart',name:'圖表・雷達圖',hint:'多面向評分、�
   return s+chartNote(c);
 }});
 
-/* 單圖完整呈現：截圖、公文、示意圖裁掉就沒有意義，所以整張放進去；底色襯一塊讓各種比例都站得住 */
-def({id:'figure',cat:'grid',name:'單圖・完整不裁切',hint:'1 張截圖、圖表或文件；整張完整呈現不裁切，內文是圖下的圖說',ratios:ALLR,render(c){
-  const h=hdr(c,{tMax:56}),P=PAD(),k=FS,im=c.imgs[0],cap=c.t.body?wrap(c.t.body,W-2*P,24,c.bf).slice(0,2):[];
-  const capH=cap.length?cap.length*24*k*1.5+26:0,bot=H-Math.max(P*.6,footH()?footH()+16:0)-capH,y=h.y-8,w=W-2*P,hh=bot-y,m=22,iw=im.w||16,ih=im.h||9;
-  const sc=Math.min((w-2*m)/iw,(hh-2*m)/ih),dw=iw*sc,dh=ih*sc,ix=P+(w-dw)/2,iy=y+(hh-dh)/2;
-  return bg(c.col.paper||'#ffffff')+h.s+`<rect x="${P}" y="${f1(y)}" width="${w}" height="${f1(hh)}" rx="18" fill="${tSoft(c)}"/>`
-    /* 使用者自己裁切過（crop）的照片，在完整的框裡一樣套用裁切 */
-    +IMG(im,ix,iy,dw,dh)+`<rect x="${f1(ix)}" y="${f1(iy)}" width="${f1(dw)}" height="${f1(dh)}" fill="none" stroke="${c.col.dk?'rgba(255,255,255,.25)':'rgba(0,0,0,.14)'}" stroke-width="2"/>`
-    +T(cap,{x:P,y:bot+26+24*k*.8,size:24,lh:1.5,fill:c.col.mute,font:c.bf});
+/* 完整呈現照片：截圖、公文、示意圖裁掉就沒有意義，所以整張放進去；底色襯一塊讓各種比例都站得住。
+   1–6 張自動排格；有項目時照片在左（直式在上）、文字在右（直式在下） */
+function fitGrid(ims,x,y,w,h,gap){
+  const n=ims.length;let best=null;
+  for(let nc=1;nc<=n;nc++){const nr=Math.ceil(n/nc),cw=(w-(nc-1)*gap)/nc,ch=(h-(nr-1)*gap)/nr;if(cw<=0||ch<=0)continue;
+    const L=ims.map((im,i)=>{const iw=im.w||16,ih=im.h||9,sc=Math.min(cw/iw,ch/ih),r=Math.floor(i/nc),inRow=Math.min(nc,n-r*nc),x0=x+(w-inRow*cw-(inRow-1)*gap)/2;
+      return{im,w:iw*sc,h:ih*sc,x:x0+(i%nc)*(cw+gap)+(cw-iw*sc)/2,y:y+r*(ch+gap)+(ch-ih*sc)/2}});
+    const area=L.reduce((a,o)=>a+o.w*o.h,0);if(!best||area>best.area)best={area,L}}
+  return best?best.L:[];
+}
+def({id:'figure',cat:'grid',name:'圖文・照片完整不裁切',hint:'1–6 張截圖、圖表或文件，整張呈現不裁切；內文是圖說，有項目時照片在左、文字在右',ratios:ALLR,render(c){
+  const h=hdr(c,{tMax:56}),P=PAD(),k=FS,cap=c.t.body?wrap(c.t.body,W-2*P,24,c.bf).slice(0,2):[];
+  /* 示意圖只放一張；使用者自己選的照片才全部排進來 */
+  const demo=samples.some(o=>o.src===c.imgs[0].src||o.data===c.imgs[0].src),ims=demo||c.single?c.imgs.slice(0,1):c.imgs.slice(0,6);
+  const capH=cap.length?cap.length*24*k*1.5+26:0,bot=H-Math.max(P*.6,footH()?footH()+16:0)-capH,y=h.y-8,w=W-2*P,hh=bot-y,m=22;
+  const it=String(c.t.items||'').trim()?items(c):[],wide=W>H;
+  /* 旁邊只有幾個字時，把寬度讓給照片（截圖裡的字才看得清楚） */
+  const few=it.reduce((n,o)=>n+(o.a+(o.b||'')+(o.c||'')).length,0)<=30;
+  const pw=it.length&&wide?w*(few?.74:.58):w,ph=it.length&&!wide?hh*.52:hh;
+  let s=bg(c.col.paper||'#ffffff')+h.s+`<rect x="${P}" y="${f1(y)}" width="${f1(pw)}" height="${f1(ph)}" rx="18" fill="${tSoft(c)}"/>`;
+  for(const o of fitGrid(ims,P+m,y+m,pw-2*m,ph-2*m,18))s+=IMG(o.im,o.x,o.y,o.w,o.h)
+    +`<rect x="${f1(o.x)}" y="${f1(o.y)}" width="${f1(o.w)}" height="${f1(o.h)}" fill="none" stroke="${c.col.dk?'rgba(255,255,255,.25)':'rgba(0,0,0,.14)'}" stroke-width="2"/>`;
+  if(it.length){
+    const tx=wide?P+pw+48:P,ty=wide?y:y+ph+30,tw0=(wide?w-pw-48:w)-54,avail=bot-ty;
+    const lay=sz=>it.map(o=>{const al=wrap(o.a,tw0,sz,c.tf,700),bl=wrap([o.b,o.c].filter(Boolean).join('　'),tw0,sz*.76,c.bf);
+      return{al,bl,h:al.length*sz*k*1.3+(bl.length?bl.length*sz*.76*k*1.5+4:0)+sz*k*.75}});
+    const tall=L=>L.reduce((a,r)=>a+r.h,0);
+    let sz=34,L=lay(sz);while(sz>18&&tall(L)>avail){sz-=1;L=lay(sz)}
+    let yy=ty+Math.max(0,(avail-tall(L))*.4);const bs=sz*k*.95;
+    L.forEach((r,i)=>{if(yy+r.h-sz*k*.75>bot+4){yy=1e9;return}
+      s+=bullet(c,tx,yy+sz*k*.62-bs/2,bs,i,'num')+T(r.al,{x:tx+54,y:yy+sz*k*.95,size:sz,lh:1.3,fill:c.col.ink,font:c.tf,weight:700})
+        +T(r.bl,{x:tx+54,y:yy+r.al.length*sz*k*1.3+4+sz*.76*k,size:f1(sz*.76),lh:1.5,fill:c.col.mute,font:c.bf});yy+=r.h});
+  }
+  return s+T(cap,{x:P,y:bot+26+24*k*.8,size:24,lh:1.5,fill:c.col.mute,font:c.bf});
 }});
+/* 這一頁選了照片、版型卻不會畫出來時，換成看得到照片的版本；文字放不下就回 null（維持原版型） */
+const photoHidden=p=>p.sel.length>0&&!usesPhoto(TPLBY[tplFor(p.tpl)]);
+function withPhotos(p){
+  const t=TPLBY[p.tpl];if(!p.sel.length||p.tpl==='tTable'||t.cat==='chart'||t.cat==='map')return null;
+  const q={...p,tpl:'figure'};
+  if(!q.items.trim()&&q.body.trim()){q.items=q.body.split('\n').filter(s=>s.trim()).join('\n');q.body=''}
+  return withState(ovOf(q),()=>overflowNote(renderSVG(TPLBY.figure,imgsOf(q.sel,'thumb'),'wp_'),TPLBY.figure))?null:q;
+}
 /* ---------- 地圖：台灣縣市統計標註（地圖在中、左右長出標註框＋指標線） ----------
    輪廓資料在 src/js/05-tw-map-data.js（由 scripts/gen-tw-map.mjs 產生，內政部縣市界線）。
    項目第一欄是縣市名，其餘各欄各是一行說明；列出來的縣市上色並長出標註框，其餘留暗色當底。 */
@@ -3090,7 +3141,7 @@ const TPLBY=Object.fromEntries(TPL.map(t=>[t.id,t]));
 /* 版型是否支援目前的版面尺寸；不支援時換成相近的版型（16:9 ↔ 圖卡） */
 const tplOK=t=>(t.ratios||['16:9']).includes(S.ratio);
 /* 會用到照片的版型（沒選照片時以示意圖代替） */
-const usesPhoto=t=>!(t.cat==='text'||t.cat==='chart'||t.cat==='map'||['secPlain','tCompare','tSteps','tGantt','kAnnounce','kList','kNumber','kQuote','cnQuote','thanks','mColumns','mIndex','tocNum'].includes(t.id));
+const usesPhoto=t=>!(t.cat==='text'||t.cat==='chart'||t.cat==='map'||['cBig','cFrame','cMarker','cEcho','secPlain','tCompare','tSteps','tGantt','kAnnounce','kList','kNumber','kQuote','cnQuote','thanks','mColumns','mIndex','tocNum'].includes(t.id));
 const TO_CARD={text:'tList',cover:'kPhoto',shape:'kPhoto',sec:'kNumber',toc:'kList',grid:'kPhoto',biz:'kAnnounce',cn:'kPhoto',mag:'kPhoto',chart:'tList',map:'tList'};
 const TO_WIDE={kList:'tList',kPhoto:'split',kNumber:'bignum',kQuote:'tQuote',kAnnounce:'tText'};
 function tplFor(id){
@@ -3902,7 +3953,7 @@ $('deckOut').onclick=async()=>{
    單頁看縮圖很難發現問題（十幾頁之後更是如此），所以做成一份可以點進去改的清單。
    逐字稿缺漏只算總數，不逐頁列 —— 三十頁沒逐字稿會變成一張三十列的清單，反而沒人看。 */
 function deckCheck(){
-  const issues=[],seen=new Map(),missPhoto=[];
+  const issues=[],seen=new Map(),missPhoto=[],hidden=[];
   let noNotes=0,photoPages=0,placeholder=0;
   S.pages.forEach((p,i)=>{
     const tpl=TPLBY[tplFor(p.tpl)]||TPLBY[p.tpl];
@@ -3922,6 +3973,7 @@ function deckCheck(){
       hint:'縮短文字、拆成兩頁，或到「版型」換一個放得下的',fix:'tpl'});
     const needPhoto=usesPhoto(tpl);
     if(needPhoto)photoPages++;
+    if(photoHidden(p))hidden.push(i);
     if(needPhoto&&!p.sel.length){placeholder++;missPhoto.push(i)}
     const title=String(p.title||'').trim();
     if(!title)issues.push({i,kind:'title',text:'沒有標題',hint:'在「內容」分頁補上標題',fix:'title'});
@@ -3938,10 +3990,16 @@ function deckCheck(){
       hint:'到「照片」分頁選照片；封面可以直接一鍵換成純文字封面',
       fix:missPhoto.every(i=>typeof roleOf==='function'&&roleOf(S.pages[i])==='cover')?'photo':''});
   }
+  if(hidden.length){
+    const list=hidden.slice(0,8).map(i=>i+1).join('、')+(hidden.length>8?'…':'');
+    issues.push({i:hidden[0],kind:'hidden',pages:hidden,text:`${hidden.length} 頁選了照片，但版型不會顯示（第 ${list} 頁）`,
+      hint:'換成「圖文・照片完整不裁切」就看得到；不需要照片時，到「照片」分頁取消選取',
+      fix:hidden.some(i=>withPhotos(S.pages[i]))?'hidden':''});
+  }
   issues.sort((a,b)=>a.i-b.i||a.kind.localeCompare(b.kind));
   return {issues,stats:{pages:S.pages.length,noNotes,photoPages,placeholder}};
 }
-const CHK_NAME={overflow:'文字放不下',photo:'缺照片',title:'沒有標題',dupe:'標題重複'};
+const CHK_NAME={overflow:'文字放不下',photo:'缺照片',hidden:'照片沒顯示',title:'沒有標題',dupe:'標題重複'};
 /* 找一個這一頁放得下的版型：先同分類，再全部；最多試 40 個 */
 function fitTplFor(p){
   const base=TPLBY[tplFor(p.tpl)],seen=new Set();
@@ -3978,6 +4036,12 @@ function fixIssue(o){
       return `第 ${list} 頁換成純文字封面「${TPLBY[id].name}」`;
     }
     return '';
+  }
+  if(o.kind==='hidden'){
+    const done=[];
+    for(const idx of o.pages||[o.i]){const q=S.pages[idx]&&photoHidden(S.pages[idx])&&withPhotos(S.pages[idx]);if(!q)continue;
+      S.pages[idx]=q;done.push(idx+1);if(S.cur===idx)usePage(idx)}
+    return done.length?`第 ${done.slice(0,5).join('、')}${done.length>5?'…':''} 頁換成「${TPLBY.figure.name}」`:'';
   }
   if(o.kind==='overflow'){
     const id=fitTplFor(p);if(!id)return '';
@@ -4443,7 +4507,7 @@ async function readSlide(z,part,cache){
       if(ch){const r=rels.get(relAttr(ch,'id'));charts.push({target:r&&r.target,box:map(boxOf(kid(c,'xfrm')))});continue}
       const tbl=allNS(c,'tbl')[0];if(!tbl)continue;
       tables.push({rows:allNS(tbl,'tr').map(tr=>allNS(tr,'tc').map(tc=>allNS(tc,'p').map(paraText).join(' ').replace(/\s+/g,' ').trim())),box:map(boxOf(kid(c,'xfrm')))})}
-    else if(ln==='pic'){const id=relAttr(allNS(c,'blip')[0],'embed'),r=id&&rels.get(id),b=map(boxOf(kid(kid(c,'spPr'),'xfrm')));if(r&&r.target&&b)pics.push({target:r.target,box:b})}
+    else if(ln==='pic'){const id=relAttr(allNS(c,'blip')[0],'embed'),r=id&&rels.get(id),b=map(boxOf(kid(kid(c,'spPr'),'xfrm')));if(r&&r.target&&b)pics.push({target:r.target,box:b,base:allNS(c,'cNvPr')[0]?.getAttribute('name')==='版面底圖'})}
     else if(ln==='AlternateContent'){const ch=kid(c,'Choice')||kid(c,'Fallback');if(ch)walk(ch,T)}
   }};
   const tree=allNS(doc,'spTree')[0];if(tree)walk(tree,{sx:1,sy:1,dx:0,dy:0});
@@ -4555,13 +4619,20 @@ async function pagesFromPptx(u8,{withImages=true,onStep}={}){
     onStep&&onStep(i,ids.length);
     const sl=await readSlide(z,ids[i].target,cache);
     charts+=sl.chartsFailed;
-    const p=classifySlide(sl,i,W0,H0),sel=[];
+    const p=classifySlide(sl,i,W0,H0),sel=[],back=new Set(),base=new Set();
     if(withImages)for(const pic of sl.pics.filter(q=>q.box.w*q.box.h>=W0*H0*.03).sort((a,b)=>b.box.w*b.box.h-a.box.w*a.box.h).slice(0,6)){
       const ext=pic.target.split('.').pop().toLowerCase();if(!IMG_MIME[ext])continue;
       if(!media.has(pic.target)){let id=0;try{const b=new Blob([await z.bytes(pic.target)],{type:IMG_MIME[ext]}),bmp=await createImageBitmap(b);id=(await makeItem(pic.target.split('/').pop(),bmp)).id;if(bmp.close)bmp.close()}catch(e){console.warn('pptx image',pic.target,e)}media.set(pic.target,id)}
       const id=media.get(pic.target);if(id&&!sel.includes(id))sel.push(id);
+      /* 幾乎蓋滿整頁的是底圖，不算內容照片；本工具輸出的「版面底圖」連文字頁都有，更不必提醒沒顯示 */
+      if(id&&pic.base)base.add(id);
+      if(id&&pic.box.w*pic.box.h>=W0*H0*.9)back.add(id);
     }
-    const cp=cleanPage(p);cp.tpl=tplFor(cp.tpl);pages.push({...cp,sel});
+    const cp=cleanPage(p);cp.tpl=tplFor(cp.tpl);
+    /* 截圖、示意圖要看得到：文字版型不畫照片，「大標題」會裁切並疊漸層，都改成完整呈現的圖文版型 */
+    const own=sel.filter(id=>!back.has(id)),pg={...cp,sel};
+    if(photoHidden(pg))pg.sel=sel.filter(id=>!base.has(id));
+    pages.push((own.length&&(photoHidden(pg)||pg.tpl==='ocean')&&withPhotos({...pg,sel:own}))||pg);
     for(const x of p.extra||[]){const xp=cleanPage(x);xp.tpl=tplFor(xp.tpl);pages.push({...xp,sel:[]})}
   }
   return{pages,charts,images:[...media.values()].filter(Boolean).length};

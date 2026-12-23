@@ -137,6 +137,8 @@ function applySuite(id,{colors=true}={}){
     /* 章節頁若沒有照片，改用不需要照片的章節版型（不然會變成一張示意風景圖） */
     if(role==='sec'&&want&&!p.sel.length)want='secPlain';
     if(!want||!TPLBY[want])continue;
+    /* 封面已經放了照片，就不要換成不顯示照片的封面 */
+    if(role==='cover'&&p.sel.length&&!photoHidden(p)&&!usesPhoto(TPLBY[want]))continue;
     const next=tplFor(want);           /* 目前尺寸不支援時會換成相近的版型 */
     if(next!==p.tpl)n++;
     p.tpl=next;
