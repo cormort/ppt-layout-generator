@@ -17,19 +17,39 @@ function PLAYER(){
     if(!pres){alert('瀏覽器擋住了彈出視窗：請允許這個頁面開新視窗，再按 P');return}
     pres.document.open();pres.document.write(D.presenterHtml);pres.document.close();
   }
+  /* 總覽：所有頁面的縮圖，回答提問時直接跳頁；方向鍵選、Enter 前往 */
+  let pick=0;const ov=$('ov'),thumbs=()=>[...ov.children];
+  function mark(i){pick=Math.max(0,Math.min(N-1,i));thumbs().forEach((b,j)=>b.classList.toggle('on',j===pick));const b=ov.children[pick];b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}
+  function overview(on){
+    if(on===undefined)on=ov.hidden;if(on===!ov.hidden)return;ov.hidden=!on;
+    ov.innerHTML=on?D.slides.map((s,i)=>`<button data-i="${i}">${svgOf(i)}<span></span></button>`).join(''):'';
+    if(!on)return;
+    $('hint').classList.remove('show');
+    thumbs().forEach((b,i)=>{b.lastChild.textContent=(i+1)+'　'+(D.slides[i].title||'')});mark(cur);
+  }
+  const pickGo=()=>{const i=pick;overview(false);go(i)};
+  function ovKey(e){
+    const k=e.key,cols=thumbs().filter(b=>b.offsetTop===ov.children[0].offsetTop).length;
+    const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols,PageDown:1,PageUp:-1,Home:-N,End:N}[k];
+    if(d){e.preventDefault();mark(pick+d)}
+    else if(k==='Enter'||k===' '){e.preventDefault();pickGo()}
+    else if(k==='Escape'||k==='o'||k==='O'){e.preventDefault();overview(false)}
+  }
   function help(on){const h=$('help');h.hidden=on===undefined?!h.hidden:!on}
   /* 簡報者檢視的按鍵也送到這裡處理 */
   function key(e){
     if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
     if(/^\d$/.test(k)){typed+=k;return}
-    if(k==='Enter'&&typed){e.preventDefault();go(+typed-1);typed='';return}
+    if(k==='Enter'&&typed){e.preventDefault();overview(false);go(+typed-1);typed='';return}
     typed='';
+    if(!ov.hidden){ovKey(e);return}
     if(['ArrowRight','ArrowDown','PageDown',' ','Enter','n','N'].includes(k)){e.preventDefault();next()}
     else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();prev()}
     else if(k==='Home'){e.preventDefault();go(0)}else if(k==='End'){e.preventDefault();go(N-1)}
     else if(k==='f'||k==='F'){e.preventDefault();full()}
     else if(k==='p'||k==='P'){e.preventDefault();presenter()}
     else if(k==='b'||k==='B'||k==='.'||k==='w'||k==='W'){e.preventDefault();black()}
+    else if(k==='o'||k==='O'){e.preventDefault();overview(true)}
     else if(k==='?'||k==='h'||k==='H'){e.preventDefault();help()}
     else if(k==='Escape')help(false);
   }
@@ -47,13 +67,15 @@ function PLAYER(){
   const wake=()=>{$('bar').classList.add('show');document.body.classList.remove('idle');clearTimeout(hideT);hideT=setTimeout(()=>{$('bar').classList.remove('show');document.body.classList.add('idle')},2500)};
   document.addEventListener('mousemove',wake);
   $('bar').addEventListener('click',e=>{e.stopPropagation();const a=e.target.closest('button')?.dataset.a;
-    if(a==='prev')prev();else if(a==='next')next();else if(a==='full')full();else if(a==='pres')presenter();else if(a==='black')black();else if(a==='help')help()});
+    if(a==='prev')prev();else if(a==='next')next();else if(a==='full')full();else if(a==='pres')presenter();else if(a==='black')black();else if(a==='ov')overview();else if(a==='help')help()});
+  ov.addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick=+b.dataset.i;pickGo()}});
+  ov.addEventListener('focusin',e=>{const b=e.target.closest('button');if(b&&+b.dataset.i!==pick)mark(+b.dataset.i)});
   $('help').addEventListener('click',e=>{e.stopPropagation();help(false)});
   $('black').addEventListener('click',e=>{e.stopPropagation();black()});
   /* 點畫面左邊四分之一回上一頁，其他地方下一頁；觸控可左右滑動 */
   let sx=null;
   document.addEventListener('pointerdown',e=>{sx=e.pointerType==='mouse'?null:e.clientX});
-  document.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>60){dx<0?next():prev();e.preventDefault()}});
+  document.addEventListener('pointerup',e=>{if(sx===null||!ov.hidden)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>60){dx<0?next():prev();e.preventDefault()}});
   $('stage').addEventListener('click',e=>{e.clientX<innerWidth*.25?prev():next()});
   addEventListener('pagehide',()=>{try{if(pres&&!pres.closed)pres.close()}catch(e){}});
   const h=parseInt((location.hash||'').slice(1),10);
@@ -72,7 +94,9 @@ function PRESENTER(){
     $('cur').innerHTML=M.svgOf(i);
     $('nxt').innerHTML=i+1<M.N?M.svgOf(i+1):'<div class="end">簡報結束</div>';
     $('nxtHd').textContent=i+1<M.N?`下一頁　${(M.title(i+1)||'').slice(0,24)}`:'下一頁';
-    const n=M.notes(i);$('notes').textContent=n||'（這一頁沒有逐字稿）';$('notes').classList.toggle('none',!n);$('notes').scrollTop=0;
+    const n=M.notes(i);$('notes').textContent=n||'（這一頁沒有逐字稿）';
+    /* textContent 已經跳脫過，再把 **重點** 換成粗體 */
+    $('notes').innerHTML=$('notes').innerHTML.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');$('notes').classList.toggle('none',!n);$('notes').scrollTop=0;
     $('cnt').textContent=(i+1)+' / '+M.N;$('ttl').textContent=M.title(i)||M.deck;
     if(i>0&&!running&&!acc)start();
   }
@@ -110,7 +134,7 @@ button{background:#33363c;color:#eee;border:1px solid #4a4e55;border-radius:8px;
 #right{display:flex;flex-direction:column;gap:8px;min-height:0}#nxt{aspect-ratio:${W}/${H};width:min(100%,calc(30vh * ${f1(W/H)}));max-height:34vh;align-self:center;flex:none;background:#000;border-radius:8px;overflow:hidden;opacity:.9}
 .end{height:100%;display:grid;place-items:center;color:#888}
 #nh{display:flex;align-items:center;gap:6px}#nh span{margin-right:auto}
-#notes{flex:1;min-height:0;overflow:auto;background:#24262b;border-radius:8px;padding:14px 16px;font-size:22px;line-height:1.7;white-space:pre-wrap}#notes.none{color:#888}
+#notes{flex:1;min-height:0;overflow:auto;background:#24262b;border-radius:8px;padding:14px 16px;font-size:22px;line-height:1.7;white-space:pre-wrap}#notes.none{color:#888}#notes b{color:#ffd27a}
 #blk{display:none;background:#b03a2e;color:#fff;border-radius:6px;padding:2px 8px;font-size:13px}#blk.on{display:inline}
 </style></head><body><header><span id="ttl"></span><span id="blk">黑幕中</span><span><span class="lab">頁</span><span id="cnt" class="big"></span></span>
 <span><span class="lab">經過</span><span id="elapsed" class="big">00:00</span></span><button id="tPlay">開始</button><button id="tReset">歸零</button><span><span class="lab">時間</span><span id="clock" class="big"></span></span></header>
@@ -121,18 +145,20 @@ button{background:#33363c;color:#eee;border:1px solid #4a4e55;border-radius:8px;
 <title>${esc(title)}</title><style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:${PLAYER_FONT}}body.idle{cursor:none}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;touch-action:pan-y}#stage svg{width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;z-index:5;overflow:auto;background:#17181b;padding:24px 24px 84px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,${W>H?280:170}px),1fr));gap:16px;align-content:start}#ov[hidden]{display:none}
+#ov button{background:none;border:0;padding:0;font:inherit;font-size:13px;color:#ddd;text-align:left;cursor:pointer;min-width:0}#ov svg{width:100%;height:auto;aspect-ratio:${W}/${H};display:block;border-radius:6px;outline:3px solid transparent}#ov .on svg{outline-color:#ffd27a}#ov button:focus{outline:none}#ov span{display:block;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #black{position:fixed;inset:0;background:#000;z-index:5}
 #bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:2px;align-items:center;background:rgba(24,24,24,.86);color:#fff;border-radius:999px;padding:5px 8px;font-size:14px;opacity:0;transition:opacity .3s;z-index:6;white-space:nowrap}
 #bar.show{opacity:1}#bar button{background:none;border:0;color:#fff;font:inherit;padding:7px 11px;border-radius:999px;cursor:pointer}#bar button:hover{background:rgba(255,255,255,.16)}
-#num{padding:0 8px;font-variant-numeric:tabular-nums}
+#num{padding:0 8px;font-variant-numeric:tabular-nums}@media(max-width:480px){#bar{padding:4px;gap:0;font-size:13px}#bar button{padding:7px 6px}#num{padding:0 4px}}
 #hint{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(24,24,24,.86);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .5s;pointer-events:none;z-index:6}#hint.show{opacity:1}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.72);color:#fff;display:grid;place-items:center;z-index:7}#help[hidden]{display:none}
 #help div{background:#222;border-radius:14px;padding:22px 28px;line-height:2;font-size:16px}#help b{display:inline-block;min-width:150px;color:#ffd27a}
 </style></head><body>
-<div id="stage"></div><div id="black" hidden></div>
-<div id="bar"><button data-a="prev" title="上一頁（←）">◀</button><span id="num"></span><button data-a="next" title="下一頁（→）">▶</button><button data-a="full" title="全螢幕（F）">全螢幕</button><button data-a="pres" title="簡報者檢視（P）">簡報者檢視</button><button data-a="black" title="黑幕（B）">黑幕</button><button data-a="help" title="快捷鍵（?）">?</button></div>
-<div id="hint">← → 翻頁　F 全螢幕　P 簡報者檢視（逐字稿＋計時）　B 黑幕　? 說明</div>
-<div id="help" hidden><div><b>→ ↓ 空白 PgDn</b>下一頁<br><b>← ↑ PgUp</b>上一頁<br><b>數字＋Enter</b>跳到第幾頁<br><b>Home／End</b>第一頁／最後一頁<br><b>F</b>全螢幕<br><b>P</b>簡報者檢視：逐字稿、下一頁、計時<br><b>B 或 .</b>黑幕<br><b>點畫面</b>左側上一頁、其他下一頁（手機可左右滑）</div></div>
+<div id="stage"></div><div id="ov" hidden></div><div id="black" hidden></div>
+<div id="bar"><button data-a="prev" title="上一頁（←）">◀</button><span id="num"></span><button data-a="next" title="下一頁（→）">▶</button><button data-a="ov" title="總覽（O）">總覽</button><button data-a="full" title="全螢幕（F）">全螢幕</button><button data-a="pres" title="簡報者檢視（P）">簡報者檢視</button><button data-a="black" title="黑幕（B）">黑幕</button><button data-a="help" title="快捷鍵（?）">?</button></div>
+<div id="hint">← → 翻頁　O 總覽　F 全螢幕　P 簡報者檢視（逐字稿＋計時）　B 黑幕　? 說明</div>
+<div id="help" hidden><div><b>→ ↓ 空白 PgDn</b>下一頁<br><b>← ↑ PgUp</b>上一頁<br><b>數字＋Enter</b>跳到第幾頁<br><b>Home／End</b>第一頁／最後一頁<br><b>O</b>總覽：所有頁面縮圖，點了就跳過去<br><b>F</b>全螢幕<br><b>P</b>簡報者檢視：逐字稿、下一頁、計時<br><b>B 或 .</b>黑幕<br><b>點畫面</b>左側上一頁、其他下一頁（手機可左右滑）</div></div>
 <script>window.__DECK=${jsSafe({title,start,pres,slides:deck.slides,imgs:deck.imgs,presenterHtml})}<\/script>
 <script>(${PLAYER})()<\/script></body></html>`;
 }

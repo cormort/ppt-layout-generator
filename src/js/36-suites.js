@@ -1,6 +1,6 @@
 /* ---------- 套裝：一鍵把整份簡報換成同一套設計（配色＋字型＋每頁角色對應的版型） ----------
    單一版型好看，不代表整份簡報好看：一份簡報要「封面→章節→內容→數據→結語」都在
-   同一個語言裡。這裡把這件事包成 10 套，套用時只換版型與樣式（有 bg 的套裝連底色一起換，沒有的回到白底），內容一個字都不動。
+   同一個語言裡。這裡把這件事包成 11 套，套用時只換版型與樣式（有 bg 的套裝連底色一起換，沒有的回到白底），內容一個字都不動。
    只換「結構頁」（封面、章節、目錄、一般文字、引言、表格、照片、結尾）。圖表、地圖、數據並列、重點方格、圖卡、
    商務（時間軸、流程、數據亮點…）、對比、直排的版型本身就是內容的形狀（折線換成直條、地圖換成長條、時間軸換成
    照片拼貼就錯了），所以不在 roles 裡：保留原版型，只吃新的配色與字型。 */
@@ -36,6 +36,10 @@ const SUITES=[
   {id:'washi',name:'和紙人文',hint:'和紙底・靛藍巨字封面＋淡出章節，溫和內斂，適合理念、策略、人文故事',
    color:'#2c3e50',accent:'#8995b7',tf:3,bf:0,bg:'#f4f1ea',
    roles:{cover:'cBig',sec:'secFade',toc:'tocNum',text:'tList',quote:'tQuote',table:'tTable',photo:'waveBand',wall:'wall',closing:'thanks'}},
+  /* 深底：主色要夠亮才壓得住底色，又要夠深才放得下白字（表頭、編號） */
+  {id:'dark',name:'深色簡報',hint:'深藍底・亮藍金，暗場投影不刺眼，適合技術分享、發表會、線上直播',
+   color:'#3f86d6',accent:'#f2c14e',tf:0,bf:0,bg:'#14233a',
+   roles:{cover:'cBig',sec:'secFull',toc:'tocNum',text:'tList',quote:'tQuote',table:'tTable',photo:'arch',wall:'nightWall',closing:'thanks'}},
 ];
 const SUITEBY=Object.fromEntries(SUITES.map(s=>[s.id,s]));
 /* 上一次套用套裝之後，有幾頁的內容對新版型來說太多（套裝只換版型，不知道你的內容有多長） */
@@ -97,7 +101,7 @@ function suitesChanged(){
 const ROLE_BY_ID={thanks:'closing',mCover:'cover',mIndex:'toc',mFeature:'text',mColumns:'text',twMap:'data',
   cBig:'cover',cFrame:'cover',cMarker:'cover',cEcho:'cover',cLockup:'cover',cBand:'cover',ocean:'cover',duotone:'cover',
   kPortrait:'card',cutoutCard:'card',kPhoto:'card',kAnnounce:'card',kList:'card',kNumber:'card',kQuote:'card',petalFan:'card',
-  split:'cover',wall:'wall',tGrid:'keep',tStats:'keep',vertical:'keep',cnQuote:'quote',cnTear:'cover',posterWall:'wall',nightWall:'wall',tQuote:'quote',tTable:'table'};
+  split:'cover',wall:'wall',tGrid:'keep',tStats:'keep',vertical:'keep',cnQuote:'quote',cnTear:'cover',posterWall:'wall',nightWall:'wall',tQuote:'quote',tTable:'table',tCheck:'keep',figure:'keep'};
 function roleOf(p){
   const id=p&&p.tpl,t=TPLBY[id];
   if(ROLE_BY_ID[id])return ROLE_BY_ID[id];

@@ -20,7 +20,8 @@ function overflowNote(svg,tpl=TPLBY[S.tpl]){
   const lines=String(S.items||'').split('\n').map(s=>s.trim()).filter(l=>l.split(/[|｜]/)[0].replace(/\s+/g,'').length>=1);
   let shown=0;
   for(const l of lines){
-    const head=flatOf(l.split(/[|｜]/)[0].replace(/\s+/g,'').toLowerCase());
+    /* 檢核清單會把「[x]」畫成勾選框，文字裡找不到記號 */
+    const a=l.split(/[|｜]/)[0],head=flatOf((tpl&&tpl.id==='tCheck'?a.replace(CHKRE,''):a).replace(/\s+/g,'').toLowerCase());
     if(flat.includes(head))shown++;
   }
   /* 有些版型本來就只吃前幾個項目（對比頁只取 2 個、數據亮點只取 1 個），用 maxItems 宣告，不要誤報 */

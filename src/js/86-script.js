@@ -1,5 +1,7 @@
 /* ---------- 逐字稿匯出：整份簡報的講稿（含頁碼、版型、字數與預估時間），可列印或丟給別人 ---------- */
-const notesChars=s=>String(s||'').replace(/\s/g,'').length;
+/* 逐字稿裡的 **重點** 是給講者掃視用的記號：簡報者檢視、講義、PPTX 備忘稿畫成粗體，字數不計星號 */
+const NOTEB=/\*\*(.+?)\*\*/g,noteText=s=>String(s||'').replace(NOTEB,'$1'),noteHtml=s=>esc(s).replace(NOTEB,'<b>$1</b>');
+const notesChars=s=>noteText(s).replace(/\s/g,'').length;
 const notesSec=n=>Math.max(1,Math.round(n/250*60));
 const durText=s=>s>=60?`${Math.floor(s/60)} 分 ${String(s%60).padStart(2,'0')} 秒`:`${s} 秒`;
 function scriptOf(fmt){
@@ -12,7 +14,7 @@ function scriptOf(fmt){
     const t=String(p.notes||'').trim(),n=notesChars(t);
     const name=TPLBY[tplFor(p.tpl)]?.name||'';
     if(fmt==='txt'){
-      return `\n── 第 ${i+1} 頁｜${p.title||'（無標題）'}｜${name}｜${n} 字 · ${durText(notesSec(n))}\n\n${t||'（這一頁沒有逐字稿）'}\n`;
+      return noteText(`\n── 第 ${i+1} 頁｜${p.title||'（無標題）'}｜${name}｜${n} 字 · ${durText(notesSec(n))}\n\n${t||'（這一頁沒有逐字稿）'}\n`);
     }
     return `\n## 第 ${i+1} 頁　${p.title||'（無標題）'}\n\n*${name} · ${n} 字 · ${durText(notesSec(n))}*\n\n${(t||'（這一頁沒有逐字稿）').split('\n').join('\n\n')}\n`;
   }).join('');

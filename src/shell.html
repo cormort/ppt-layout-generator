@@ -243,7 +243,7 @@
     </div>
     <div class="stage" id="stage"></div>
     <section class="notesbox" id="notesBox" aria-label="逐字稿">
-      <div class="nh"><label for="notes">逐字稿</label><span class="empty">寫進 PPTX 備忘稿，播放時顯示在簡報者檢視</span><span class="cnt" id="notesCount"></span></div>
+      <div class="nh"><label for="notes">逐字稿</label><span class="empty">寫進 PPTX 備忘稿，播放時顯示在簡報者檢視；用 **重點** 標粗體</span><span class="cnt" id="notesCount"></span></div>
       <textarea id="notes" rows="4" placeholder="這一頁要講的內容…"></textarea>
     </section>
   </main>
@@ -377,7 +377,7 @@
     <textarea id="mdIn" aria-label="大綱內容" placeholder="# 封面標題&#10;## 副標題&#10;&#10;---&#10;# 第二頁標題&#10;- 重點一|說明&#10;- 重點二|說明&#10;> 這一頁的逐字稿"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn fix" id="mdOpen">開啟 .md 檔…</button><div></div><button class="btn fix" id="mdAppend">加在後面</button><button class="btn pri fix" id="mdReplace">取代全部頁面</button></div>
     <input type="file" id="mdFile" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
-    <p class="hintline">每頁用 <b>---</b> 分隔（或直接用下一個「# 標題」開新頁）：<b>#</b> 標題、<b>##</b> 副標題、<b>數字: 01</b> 大數字、<b>- 重點|說明</b> 或 <b>1.</b> 項目、<b>| 表格 |</b> 每列一行、<b>&gt;</b> 逐字稿、其他文字＝內文；<b>&lt;!-- 版型: tList --&gt;</b> 可指定版型（也可寫「條列、方格、表格、段落、引言、封面、章節」）。沒指定時依內容自動挑選。</p>
+    <p class="hintline">每頁用 <b>---</b> 分隔（或直接用下一個「# 標題」開新頁）：<b>#</b> 標題、<b>##</b> 副標題、<b>數字: 01</b> 大數字、<b>- 重點|說明</b> 或 <b>1.</b> 項目、<b>- [x]</b>／<b>- [ ]</b> 檢核清單、<b>| 表格 |</b> 每列一行、<b>&gt;</b> 逐字稿、其他文字＝內文；<b>&lt;!-- 版型: tList --&gt;</b> 可指定版型（也可寫「條列、方格、表格、段落、引言、封面、章節」）。沒指定時依內容自動挑選。</p>
   </div>
 </dialog>
 

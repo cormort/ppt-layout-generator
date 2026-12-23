@@ -47,7 +47,7 @@ $('ratioSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v=
   storePage();S.ratio=b.dataset.v;let n=0;for(const p of S.pages){const t=tplFor(p.tpl);if(t!==p.tpl){p.tpl=t;n++}}
   usePage(S.cur);pgCache.clear();pageChanged(`版面改成 ${S.ratio}`+(n?`，${n} 頁換成這個尺寸能用的版型（可按復原）`:''))};
 /* 逐字稿字數與唸稿時間（約每分鐘 250 字） */
-function notesCount(){const n=String(S.notes||'').replace(/\s/g,'').length,sec=Math.max(1,Math.round(n/250*60));$('notesCount').textContent=n?`${n} 字・約 ${sec>=60?Math.floor(sec/60)+' 分 ':''}${sec%60} 秒`:''}
+function notesCount(){const n=notesChars(S.notes),sec=Math.max(1,Math.round(n/250*60));$('notesCount').textContent=n?`${n} 字・約 ${sec>=60?Math.floor(sec/60)+' 分 ':''}${sec%60} 秒`:''}
 $('notes').addEventListener('input',notesCount);
 $('tplChange').onclick=()=>setTab('tpl');
 $('prevPg').onclick=()=>goPage(S.cur-1);$('nextPg').onclick=()=>goPage(S.cur+1);

@@ -654,7 +654,7 @@ dialog.chkdlg .chkl{flex:1 1 auto;min-height:0}
     </div>
     <div class="stage" id="stage"></div>
     <section class="notesbox" id="notesBox" aria-label="逐字稿">
-      <div class="nh"><label for="notes">逐字稿</label><span class="empty">寫進 PPTX 備忘稿，播放時顯示在簡報者檢視</span><span class="cnt" id="notesCount"></span></div>
+      <div class="nh"><label for="notes">逐字稿</label><span class="empty">寫進 PPTX 備忘稿，播放時顯示在簡報者檢視；用 **重點** 標粗體</span><span class="cnt" id="notesCount"></span></div>
       <textarea id="notes" rows="4" placeholder="這一頁要講的內容…"></textarea>
     </section>
   </main>
@@ -788,7 +788,7 @@ dialog.chkdlg .chkl{flex:1 1 auto;min-height:0}
     <textarea id="mdIn" aria-label="大綱內容" placeholder="# 封面標題&#10;## 副標題&#10;&#10;---&#10;# 第二頁標題&#10;- 重點一|說明&#10;- 重點二|說明&#10;> 這一頁的逐字稿"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn fix" id="mdOpen">開啟 .md 檔…</button><div></div><button class="btn fix" id="mdAppend">加在後面</button><button class="btn pri fix" id="mdReplace">取代全部頁面</button></div>
     <input type="file" id="mdFile" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
-    <p class="hintline">每頁用 <b>---</b> 分隔（或直接用下一個「# 標題」開新頁）：<b>#</b> 標題、<b>##</b> 副標題、<b>數字: 01</b> 大數字、<b>- 重點|說明</b> 或 <b>1.</b> 項目、<b>| 表格 |</b> 每列一行、<b>&gt;</b> 逐字稿、其他文字＝內文；<b>&lt;!-- 版型: tList --&gt;</b> 可指定版型（也可寫「條列、方格、表格、段落、引言、封面、章節」）。沒指定時依內容自動挑選。</p>
+    <p class="hintline">每頁用 <b>---</b> 分隔（或直接用下一個「# 標題」開新頁）：<b>#</b> 標題、<b>##</b> 副標題、<b>數字: 01</b> 大數字、<b>- 重點|說明</b> 或 <b>1.</b> 項目、<b>- [x]</b>／<b>- [ ]</b> 檢核清單、<b>| 表格 |</b> 每列一行、<b>&gt;</b> 逐字稿、其他文字＝內文；<b>&lt;!-- 版型: tList --&gt;</b> 可指定版型（也可寫「條列、方格、表格、段落、引言、封面、章節」）。沒指定時依內容自動挑選。</p>
   </div>
 </dialog>
 
@@ -2044,7 +2044,7 @@ function hdr(c,{tMax=64}={}){
 
 /* ---------- 套裝：一鍵把整份簡報換成同一套設計（配色＋字型＋每頁角色對應的版型） ----------
    單一版型好看，不代表整份簡報好看：一份簡報要「封面→章節→內容→數據→結語」都在
-   同一個語言裡。這裡把這件事包成 10 套，套用時只換版型與樣式（有 bg 的套裝連底色一起換，沒有的回到白底），內容一個字都不動。
+   同一個語言裡。這裡把這件事包成 11 套，套用時只換版型與樣式（有 bg 的套裝連底色一起換，沒有的回到白底），內容一個字都不動。
    只換「結構頁」（封面、章節、目錄、一般文字、引言、表格、照片、結尾）。圖表、地圖、數據並列、重點方格、圖卡、
    商務（時間軸、流程、數據亮點…）、對比、直排的版型本身就是內容的形狀（折線換成直條、地圖換成長條、時間軸換成
    照片拼貼就錯了），所以不在 roles 裡：保留原版型，只吃新的配色與字型。 */
@@ -2080,6 +2080,10 @@ const SUITES=[
   {id:'washi',name:'和紙人文',hint:'和紙底・靛藍巨字封面＋淡出章節，溫和內斂，適合理念、策略、人文故事',
    color:'#2c3e50',accent:'#8995b7',tf:3,bf:0,bg:'#f4f1ea',
    roles:{cover:'cBig',sec:'secFade',toc:'tocNum',text:'tList',quote:'tQuote',table:'tTable',photo:'waveBand',wall:'wall',closing:'thanks'}},
+  /* 深底：主色要夠亮才壓得住底色，又要夠深才放得下白字（表頭、編號） */
+  {id:'dark',name:'深色簡報',hint:'深藍底・亮藍金，暗場投影不刺眼，適合技術分享、發表會、線上直播',
+   color:'#3f86d6',accent:'#f2c14e',tf:0,bf:0,bg:'#14233a',
+   roles:{cover:'cBig',sec:'secFull',toc:'tocNum',text:'tList',quote:'tQuote',table:'tTable',photo:'arch',wall:'nightWall',closing:'thanks'}},
 ];
 const SUITEBY=Object.fromEntries(SUITES.map(s=>[s.id,s]));
 /* 上一次套用套裝之後，有幾頁的內容對新版型來說太多（套裝只換版型，不知道你的內容有多長） */
@@ -2141,7 +2145,7 @@ function suitesChanged(){
 const ROLE_BY_ID={thanks:'closing',mCover:'cover',mIndex:'toc',mFeature:'text',mColumns:'text',twMap:'data',
   cBig:'cover',cFrame:'cover',cMarker:'cover',cEcho:'cover',cLockup:'cover',cBand:'cover',ocean:'cover',duotone:'cover',
   kPortrait:'card',cutoutCard:'card',kPhoto:'card',kAnnounce:'card',kList:'card',kNumber:'card',kQuote:'card',petalFan:'card',
-  split:'cover',wall:'wall',tGrid:'keep',tStats:'keep',vertical:'keep',cnQuote:'quote',cnTear:'cover',posterWall:'wall',nightWall:'wall',tQuote:'quote',tTable:'table'};
+  split:'cover',wall:'wall',tGrid:'keep',tStats:'keep',vertical:'keep',cnQuote:'quote',cnTear:'cover',posterWall:'wall',nightWall:'wall',tQuote:'quote',tTable:'table',tCheck:'keep',figure:'keep'};
 function roleOf(p){
   const id=p&&p.tpl,t=TPLBY[id];
   if(ROLE_BY_ID[id])return ROLE_BY_ID[id];
@@ -2339,6 +2343,143 @@ def({id:'cPie',cat:'chart',name:'圖表・環圈圖',hint:'看比例；貼上表
   return s+chartNote(c);
 }});
 
+/* ---------- 計畫與佐證：甘特圖、檢核清單、雷達圖、單圖完整呈現 ----------
+   版型種類參考 html-ppt-skill（MIT）的 gantt／todo-checklist／chart-radar／image-single，畫法是自己的。 */
+
+/* 甘特圖資料：第二欄是「起-迄」。第一列若是時間軸的欄名（工作項目|1月|2月…）就照它排；
+   沒有欄名列時，由數字與單位（月、週、W…）自己長出時間軸。「114年10月-115年3月」這種帶年份的也認得 */
+const GSEP=/\s*[-–—－~～〜至]\s*/;
+function ganttData(items){
+  const rows=chartRows(items);
+  const ends=v=>{const p=String(v||'').split(GSEP).filter(Boolean);return p.length&&p.length<=2?p:null};
+  const num=v=>/\d/.test(v);
+  let head=null;
+  if(rows.length>1&&rows[0].length>=3&&rows[0][1]){
+    const f=rows[0].slice(1),e=ends(f[0]);
+    /* 「概算|3月|說明」是一項工作，「工作項目|1月|2月」才是欄名 */
+    if(!e||!e.every(num)||f.every(v=>num(v)&&(ends(v)||[]).length===1))head=rows.shift();
+  }
+  let labels=head?head.slice(1):null;
+  const YM=/(\d+)\s*年\s*(\d+)\s*月/,abs=!labels&&rows.some(r=>YM.test(r[1]||''));
+  const at=v=>{
+    if(labels){const i=labels.indexOf(v);return i>=0?i+1:/^\d+$/.test(v)?+v:null}
+    if(abs){const m=v.match(YM);return m?+m[1]*12+ +m[2]:null}
+    return numOf(v)};
+  let bars=rows.map(r=>{
+    const p=ends(r[1])||[''],a=at(p[0]);let b=at(p[p.length-1]);
+    if(a!==null&&b===null&&abs&&/^\d+\s*月$/.test(p[1]||''))b=Math.floor((a-1)/12)*12+numOf(p[1]);
+    if(a===null||b===null)return{name:r[0],a:null,b:null,note:r.slice(1).filter(Boolean).join('　')};
+    /* 「11月-2月」是跨年；其他情況的迄小於起，當成寫反 */
+    const over=b<a&&!labels&&/月/.test(r[1]);
+    return{name:r[0],a:over?a:Math.min(a,b),b:over?b+12:Math.max(a,b),note:r.slice(2).filter(Boolean).join('　')}});
+  /* 沒有任何起迄時畫示意長條，版型縮圖才看得出是什麼圖 */
+  const sample=!bars.some(o=>o.a!==null);
+  if(sample)bars=(bars.length?bars:[{name:'項目一'},{name:'項目二'},{name:'項目三'}]).map((o,i)=>({name:o.name,note:o.note||'',a:i+1,b:i+2}));
+  if(labels&&!sample)return{axis:head[0],bars,labels,lo:1};
+  const ok=bars.filter(o=>o.a!==null),lo=Math.floor(Math.min(...ok.map(o=>o.a))),hi=Math.ceil(Math.max(...ok.map(o=>o.b)));
+  const raw=rows.map(r=>String(r[1]||'')).join(' '),u=sample?'月':(raw.match(/月|週|周|季|年|天|日/)||[''])[0],pre=u?'':(raw.match(/[WQD](?=\d)/i)||[''])[0].toUpperCase();
+  labels=[...Array(Math.min(400,hi-lo+1))].map((_,i)=>{const n=lo+i,mo=(n-1)%12+1;
+    return abs?(i===0||mo===1?`${Math.floor((n-1)/12)}/${mo}`:mo+'月'):pre+(u==='月'?mo:n)+u});
+  return{axis:head?head[0]:'',bars,labels,lo};
+}
+def({id:'tGantt',cat:'biz',name:'文字・甘特圖',hint:'不用照片；項目填「工作|1月-3月|說明」，第一列可放時間軸「工作項目|1月|2月|3月」',ratios:ALLR,render(c){
+  const h=hdr(c,{tMax:60}),k=FS,P=PAD(),d=ganttData(c.t.items),bars=d.bars.slice(0,12),n=Math.max(1,bars.length),nc=d.labels.length;
+  const accInk=lumOf(c.col.acc)>150?c.col.dark:'#ffffff',grid=c.col.dk?'rgba(255,255,255,.16)':'#dfe2e7';
+  const bot=H-Math.max(P*.75,footH()?footH()+24:0)-(c.t.body?34*k:0),axH=52*k,rh=Math.min(W>H?112:150,(bot-h.y-axH)/n);
+  let ls=Math.max(16,Math.min(28,rh*.36/k));
+  const lw=Math.min(W*(W>H?.26:.34),Math.max(tw(d.axis,20*k,c.bf,600),...bars.map(o=>tw(o.name,ls*k,c.tf,700)))+36),x0=P+lw,x1=W-P,cw=(x1-x0)/nc;
+  const top=h.y+Math.max(0,(bot-h.y-axH-rh*n)*.3),y0=top+axH,every=Math.max(1,Math.ceil(nc/(W>H?24:12)));
+  let s=bg(c.col.paper||'#ffffff')+h.s;
+  const as=Math.max(13,Math.min(22,cw*every*.36));
+  if(d.axis)s+=T(wrap(d.axis,lw-16,20,c.bf,600).slice(0,1),{x:P,y:y0-16,size:20,fill:c.col.mute,font:c.bf,weight:600});
+  d.labels.forEach((t,i)=>{const x=x0+cw*i;
+    if(i%every===0)s+=`<line x1="${f1(x)}" y1="${f1(y0)}" x2="${f1(x)}" y2="${f1(y0+rh*n)}" stroke="${grid}" stroke-width="1.5"/>`
+      +T(wrap(t,cw*every-4,as,c.bf,600).slice(0,1),{x:x+cw*Math.min(every,nc-i)/2,y:y0-16,size:as,fill:c.col.mute,font:c.bf,weight:600,anchor:'middle'})});
+  s+=`<line x1="${P}" y1="${f1(y0)}" x2="${x1}" y2="${f1(y0)}" stroke="${c.col.main}" stroke-width="3"/>`;
+  bars.forEach((o,i)=>{const y=y0+rh*i,cy=y+rh/2,bh=Math.min(56,rh*.58);
+    let nl=wrap(o.name,lw-24,ls,c.tf,700),z=ls;while(z>14&&nl.length*z*k*1.2>rh*.92){z-=1;nl=wrap(o.name,lw-24,z,c.tf,700)}
+    s+=`<line x1="${P}" y1="${f1(y+rh)}" x2="${x1}" y2="${f1(y+rh)}" stroke="${grid}" stroke-width="1.5"/>`
+      +T(nl,{x:P,y:cy-(nl.length-1)*z*k*.6+z*k*.35,size:z,lh:1.2,fill:c.col.ink,font:c.tf,weight:700});
+    const ns=Math.max(14,Math.min(22,ls*.8));
+    if(o.a===null){if(o.note)s+=T(wrap(o.note,x1-x0-20,ns,c.bf).slice(0,1),{x:x0+14,y:cy+ns*k*.35,size:ns,fill:c.col.mute,font:c.bf});return}
+    const a=Math.max(0,Math.min(nc-.2,o.a-d.lo)),b=Math.max(a+.2,Math.min(nc,o.b-d.lo+1)),bx=x0+a*cw+3,bw=(b-a)*cw-6,odd=i%2,ink=odd?accInk:'#ffffff';
+    s+=`<rect x="${f1(bx)}" y="${f1(cy-bh/2)}" width="${f1(bw)}" height="${f1(bh)}" rx="${f1(Math.min(12,bh/2))}" fill="${odd?c.col.acc:c.col.main}"/>`;
+    if(!o.note)return;
+    /* 說明放得進長條就放裡面，否則放右邊，再不行放左邊；三邊都放不下就取最寬的一邊截斷 */
+    const w=tw(o.note,ns*k,c.bf,600)+4,rR=x1-(bx+bw)-14,rL=bx-x0-14,ty=cy+ns*k*.35;
+    const put=(room,x,anchor,fill)=>T(wrap(o.note,room,ns,c.bf,600).slice(0,1),{x,y:ty,size:ns,fill,font:c.bf,weight:600,anchor});
+    if(w<=bw-28||(bw-28>=rR&&bw-28>=rL))s+=put(bw-28,bx+14,'start',ink);
+    else if(w<=rR||rR>=rL)s+=put(rR,bx+bw+12,'start',c.col.mute);
+    else s+=put(rL,bx-12,'end',c.col.mute)});
+  if(c.t.body)s+=T(wrap(c.t.body,W-2*P,20,c.bf).slice(0,1),{x:P,y:bot+30*k,size:20,fill:c.col.mute,font:c.bf});
+  return s;
+}});
+
+/* 檢核清單：- [x] 完成、- [~] 進行中、- [ ] 未完成；沒寫記號就是未完成 */
+const CHKRE=/^\[\s*([xXvV✓✔~～\-]?)\s*\]\s*/;
+const checkState=s=>{const m=String(s).match(CHKRE);return!m||!m[1]?0:/[~～-]/.test(m[1])?1:2};
+def({id:'tCheck',cat:'text',name:'文字・檢核清單',hint:'不用圖片；項目前面加 [x] 完成、[~] 進行中、[ ] 未完成，例如「[x] 概算彙編|5/31 前」',ratios:TXR,render(c){
+  const h=head(c),k=FS,it=items(c).slice(0,16).map(o=>({t:o.a.replace(CHKRE,''),d:[o.b,o.c].filter(Boolean).join('　'),st:checkState(o.a)}));
+  const nc=it.length>6&&W>H?2:1,cols=strip(TP(),W-TP(),nc,70),per=Math.ceil(it.length/nc),done=it.filter(o=>o.st===2).length;
+  const grey=c.col.dk?'rgba(255,255,255,.16)':'#dfe2e7',barY=h.y+6,ps=24;
+  /* 進度條：完成幾項一眼看到 */
+  const lab=`完成 ${done}／${it.length}`,lw=tw(lab,ps*k,c.bf,700)+28,barW=W-2*TP()-lw;
+  let s=`<rect x="${TP()}" y="${f1(barY)}" width="${f1(barW)}" height="14" rx="7" fill="${grey}"/>`
+    +(done?`<rect x="${TP()}" y="${f1(barY)}" width="${f1(Math.max(14,barW*done/it.length))}" height="14" rx="7" fill="${c.col.main}"/>`:'')
+    +T([lab],{x:W-TP(),y:barY+7+ps*k*.35,size:ps,fill:c.col.mt,font:c.bf,weight:700,anchor:'end'});
+  const top=barY+48,avail=TBOTTOM()-top;
+  const lay=sz=>cols.map(([a,b],ci)=>{const w=b-a-sz*k*1.1-34-24;return{a,b,rows:it.slice(ci*per,ci*per+per).map(o=>{
+    const tl=wrap(o.t,w,sz,c.tf,700),dl=wrap(o.d,w,sz*.7,c.bf);return{o,tl,dl,h:tl.length*sz*k*1.28+(dl.length?dl.length*sz*.7*k*1.45+4:0)+sz*k*.9}})}});
+  const tall=L=>Math.max(...L.map(l=>l.rows.reduce((q,r)=>q+r.h,0)));
+  let sz=it.length<=5?38:34,L=lay(sz);while(sz>16&&tall(L)>avail){sz-=1;L=lay(sz)}
+  const grow=Math.min(1.5,Math.max(1,avail*.94/tall(L)));
+  for(const col of L){let y=top;
+    for(const r of col.rows){const rh=r.h*grow,b=sz*k*1.1,th=r.h-sz*k*.9;if(y+rh>TBOTTOM()+4)break;
+      const ty=y+(rh-th)/2,bx=col.a+12,by=ty+sz*k*.64-b/2,st=r.o.st;
+      if(st===2)s+=`<rect x="${f1(col.a)}" y="${f1(y+4)}" width="${f1(col.b-col.a)}" height="${f1(rh-8)}" rx="14" fill="${tSoft(c)}"/>`;
+      s+=`<rect x="${f1(bx+2)}" y="${f1(by+2)}" width="${f1(b-4)}" height="${f1(b-4)}" rx="${f1(b*.24)}" fill="${st===2?c.col.main:'none'}" stroke="${st===2?c.col.main:st===1?c.col.acc:c.col.mute}" stroke-width="3.5"/>`;
+      if(st===2)s+=`<path d="M${f1(bx+b*.27)},${f1(by+b*.52)}L${f1(bx+b*.44)},${f1(by+b*.69)}L${f1(bx+b*.75)},${f1(by+b*.33)}" fill="none" stroke="#fff" stroke-width="${f1(b*.12)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      if(st===1)s+=`<rect x="${f1(bx+b*.26)}" y="${f1(by+b*.44)}" width="${f1(b*.48)}" height="${f1(b*.12)}" rx="${f1(b*.06)}" fill="${c.col.acc}"/>`;
+      s+=T(r.tl,{x:bx+b+22,y:ty+sz*k*.98,size:sz,lh:1.28,fill:c.col.ink,font:c.tf,weight:700})
+        +T(r.dl,{x:bx+b+22,y:ty+r.tl.length*sz*k*1.28+4+sz*.7*k,size:f1(sz*.7),lh:1.45,fill:c.col.mute,font:c.bf});
+      y+=rh}}
+  return tPaper(c)+h.s+s;
+}});
+
+/* 雷達圖：同一把尺的多個面向（評分、達成率）；各組單位不同時不要用 */
+def({id:'cRadar',cat:'chart',name:'圖表・雷達圖',hint:'多面向評分、比較 1–4 個對象；貼上表格（面向｜數值），3–10 個面向、單位要一致',ratios:ALLR,render(c){
+  const h=hdr(c),d=chartData(c),k=FS,M=PAD();
+  /* 少於 3 個面向畫不成面：補空軸，圖形仍看得懂 */
+  const cats=d.cats.slice(0,10),n=Math.max(3,cats.length),ns=d.series.length;
+  const poly=f=>P([...Array(n)].map((_,i)=>f(i)));
+  const top=h.y+(ns>1?56:26),bot=H-M-(c.t.body?34:0),ls=W>H?26:24,cx=W/2,R=Math.min((bot-top)/2-ls*k*1.7,W/2-M-(W>H?260:130)),cy=(top+bot)/2;
+  const all=d.series.flatMap(s=>s.vals.slice(0,10)).filter(v=>v!==null),sc=niceScale(Math.min(0,...all),Math.max(...all,0),4);
+  const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI*2/n;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]},rad=v=>(v-sc.lo)/(sc.hi-sc.lo)*R,grid=c.col.dk?'rgba(255,255,255,.2)':'#d5d9df';
+  let s=bg(c.col.paper||'#ffffff')+h.s+chartLegend(c,d,h.y+14);
+  sc.ticks.forEach((t,ti)=>{if(rad(t)<=0)return;s+=`<path d="${poly(i=>pt(i,rad(t)))}" fill="none" stroke="${grid}" stroke-width="${ti===sc.ticks.length-1?2.5:1.5}"/>`});
+  for(let i=0;i<n;i++){const[x,y]=pt(i,R);s+=`<line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(x)}" y2="${f1(y)}" stroke="${grid}" stroke-width="1.5"/>`}
+  d.series.forEach((se,si)=>{const col=serCol(c,si),pts=[...Array(n)].map((_,i)=>pt(i,rad(Math.max(sc.lo,se.vals[i]??sc.lo))));
+    s+=`<path d="${P(pts)}" fill="${col}" fill-opacity="${ns>2?.1:.2}" stroke="${col}" stroke-width="5" stroke-linejoin="round"/>`
+      +pts.map((p,i)=>se.vals[i]==null?'':`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="7" fill="${c.col.paper||'#ffffff'}" stroke="${col}" stroke-width="4"/>`).join('')});
+  sc.ticks.forEach(t=>{if(rad(t)>0)s+=T([fmtN(t)],{x:cx+10,y:cy-rad(t)+20*k,size:16,fill:c.col.mute,font:c.bf})});
+  cats.forEach((cat,i)=>{const[x,y]=pt(i,R+26),ux=(x-cx)/(R+26),uy=(y-cy)/(R+26),anchor=Math.abs(ux)<.2?'middle':ux>0?'start':'end';
+    const room=anchor==='middle'?W*.4:anchor==='start'?W-M*.5-x:x-M*.5,tl=wrap(cat,room,ls,c.tf,700).slice(0,2),v=ns===1&&d.series[0].vals[i]!=null?d.series[0].raw[i]||fmtN(d.series[0].vals[i]):'';
+    const lines=tl.length+(v?1:0),y0=y+ls*k*.35-(lines-1)*ls*k*1.2*(1-uy)/2;
+    s+=T(tl,{x,y:y0,size:ls,lh:1.2,fill:c.col.ink,font:c.tf,weight:700,anchor})+(v?T([v],{x,y:y0+tl.length*ls*k*1.2,size:ls,fill:c.col.mt,font:c.bf,weight:700,anchor}):'')});
+  if(d.axis)s+=T([d.axis],{x:W-M,y:bot,size:20,fill:c.col.mute,font:c.bf,anchor:'end'});
+  return s+chartNote(c);
+}});
+
+/* 單圖完整呈現：截圖、公文、示意圖裁掉就沒有意義，所以整張放進去；底色襯一塊讓各種比例都站得住 */
+def({id:'figure',cat:'grid',name:'單圖・完整不裁切',hint:'1 張截圖、圖表或文件；整張完整呈現不裁切，內文是圖下的圖說',ratios:ALLR,render(c){
+  const h=hdr(c,{tMax:56}),P=PAD(),k=FS,im=c.imgs[0],cap=c.t.body?wrap(c.t.body,W-2*P,24,c.bf).slice(0,2):[];
+  const capH=cap.length?cap.length*24*k*1.5+26:0,bot=H-Math.max(P*.6,footH()?footH()+16:0)-capH,y=h.y-8,w=W-2*P,hh=bot-y,m=22,iw=im.w||16,ih=im.h||9;
+  const sc=Math.min((w-2*m)/iw,(hh-2*m)/ih),dw=iw*sc,dh=ih*sc,ix=P+(w-dw)/2,iy=y+(hh-dh)/2;
+  return bg(c.col.paper||'#ffffff')+h.s+`<rect x="${P}" y="${f1(y)}" width="${w}" height="${f1(hh)}" rx="18" fill="${tSoft(c)}"/>`
+    /* 使用者自己裁切過（crop）的照片，在完整的框裡一樣套用裁切 */
+    +IMG(im,ix,iy,dw,dh)+`<rect x="${f1(ix)}" y="${f1(iy)}" width="${f1(dw)}" height="${f1(dh)}" fill="none" stroke="${c.col.dk?'rgba(255,255,255,.25)':'rgba(0,0,0,.14)'}" stroke-width="2"/>`
+    +T(cap,{x:P,y:bot+26+24*k*.8,size:24,lh:1.5,fill:c.col.mute,font:c.bf});
+}});
 /* ---------- 地圖：台灣縣市統計標註（地圖在中、左右長出標註框＋指標線） ----------
    輪廓資料在 src/js/05-tw-map-data.js（由 scripts/gen-tw-map.mjs 產生，內政部縣市界線）。
    項目第一欄是縣市名，其餘各欄各是一行說明；列出來的縣市上色並長出標註框，其餘留暗色當底。 */
@@ -2949,7 +3090,7 @@ const TPLBY=Object.fromEntries(TPL.map(t=>[t.id,t]));
 /* 版型是否支援目前的版面尺寸；不支援時換成相近的版型（16:9 ↔ 圖卡） */
 const tplOK=t=>(t.ratios||['16:9']).includes(S.ratio);
 /* 會用到照片的版型（沒選照片時以示意圖代替） */
-const usesPhoto=t=>!(t.cat==='text'||t.cat==='chart'||t.cat==='map'||['secPlain','tCompare','tSteps','kAnnounce','kList','kNumber','kQuote','cnQuote','thanks','mColumns','mIndex','tocNum'].includes(t.id));
+const usesPhoto=t=>!(t.cat==='text'||t.cat==='chart'||t.cat==='map'||['secPlain','tCompare','tSteps','tGantt','kAnnounce','kList','kNumber','kQuote','cnQuote','thanks','mColumns','mIndex','tocNum'].includes(t.id));
 const TO_CARD={text:'tList',cover:'kPhoto',shape:'kPhoto',sec:'kNumber',toc:'kList',grid:'kPhoto',biz:'kAnnounce',cn:'kPhoto',mag:'kPhoto',chart:'tList',map:'tList'};
 const TO_WIDE={kList:'tList',kPhoto:'split',kNumber:'bignum',kQuote:'tQuote',kAnnounce:'tText'};
 function tplFor(id){
@@ -3237,7 +3378,8 @@ function overflowNote(svg,tpl=TPLBY[S.tpl]){
   const lines=String(S.items||'').split('\n').map(s=>s.trim()).filter(l=>l.split(/[|｜]/)[0].replace(/\s+/g,'').length>=1);
   let shown=0;
   for(const l of lines){
-    const head=flatOf(l.split(/[|｜]/)[0].replace(/\s+/g,'').toLowerCase());
+    /* 檢核清單會把「[x]」畫成勾選框，文字裡找不到記號 */
+    const a=l.split(/[|｜]/)[0],head=flatOf((tpl&&tpl.id==='tCheck'?a.replace(CHKRE,''):a).replace(/\s+/g,'').toLowerCase());
     if(flat.includes(head))shown++;
   }
   /* 有些版型本來就只吃前幾個項目（對比頁只取 2 個、數據亮點只取 1 個），用 maxItems 宣告，不要誤報 */
@@ -3900,19 +4042,39 @@ function PLAYER(){
     if(!pres){alert('瀏覽器擋住了彈出視窗：請允許這個頁面開新視窗，再按 P');return}
     pres.document.open();pres.document.write(D.presenterHtml);pres.document.close();
   }
+  /* 總覽：所有頁面的縮圖，回答提問時直接跳頁；方向鍵選、Enter 前往 */
+  let pick=0;const ov=$('ov'),thumbs=()=>[...ov.children];
+  function mark(i){pick=Math.max(0,Math.min(N-1,i));thumbs().forEach((b,j)=>b.classList.toggle('on',j===pick));const b=ov.children[pick];b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}
+  function overview(on){
+    if(on===undefined)on=ov.hidden;if(on===!ov.hidden)return;ov.hidden=!on;
+    ov.innerHTML=on?D.slides.map((s,i)=>`<button data-i="${i}">${svgOf(i)}<span></span></button>`).join(''):'';
+    if(!on)return;
+    $('hint').classList.remove('show');
+    thumbs().forEach((b,i)=>{b.lastChild.textContent=(i+1)+'　'+(D.slides[i].title||'')});mark(cur);
+  }
+  const pickGo=()=>{const i=pick;overview(false);go(i)};
+  function ovKey(e){
+    const k=e.key,cols=thumbs().filter(b=>b.offsetTop===ov.children[0].offsetTop).length;
+    const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols,PageDown:1,PageUp:-1,Home:-N,End:N}[k];
+    if(d){e.preventDefault();mark(pick+d)}
+    else if(k==='Enter'||k===' '){e.preventDefault();pickGo()}
+    else if(k==='Escape'||k==='o'||k==='O'){e.preventDefault();overview(false)}
+  }
   function help(on){const h=$('help');h.hidden=on===undefined?!h.hidden:!on}
   /* 簡報者檢視的按鍵也送到這裡處理 */
   function key(e){
     if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
     if(/^\d$/.test(k)){typed+=k;return}
-    if(k==='Enter'&&typed){e.preventDefault();go(+typed-1);typed='';return}
+    if(k==='Enter'&&typed){e.preventDefault();overview(false);go(+typed-1);typed='';return}
     typed='';
+    if(!ov.hidden){ovKey(e);return}
     if(['ArrowRight','ArrowDown','PageDown',' ','Enter','n','N'].includes(k)){e.preventDefault();next()}
     else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();prev()}
     else if(k==='Home'){e.preventDefault();go(0)}else if(k==='End'){e.preventDefault();go(N-1)}
     else if(k==='f'||k==='F'){e.preventDefault();full()}
     else if(k==='p'||k==='P'){e.preventDefault();presenter()}
     else if(k==='b'||k==='B'||k==='.'||k==='w'||k==='W'){e.preventDefault();black()}
+    else if(k==='o'||k==='O'){e.preventDefault();overview(true)}
     else if(k==='?'||k==='h'||k==='H'){e.preventDefault();help()}
     else if(k==='Escape')help(false);
   }
@@ -3930,13 +4092,15 @@ function PLAYER(){
   const wake=()=>{$('bar').classList.add('show');document.body.classList.remove('idle');clearTimeout(hideT);hideT=setTimeout(()=>{$('bar').classList.remove('show');document.body.classList.add('idle')},2500)};
   document.addEventListener('mousemove',wake);
   $('bar').addEventListener('click',e=>{e.stopPropagation();const a=e.target.closest('button')?.dataset.a;
-    if(a==='prev')prev();else if(a==='next')next();else if(a==='full')full();else if(a==='pres')presenter();else if(a==='black')black();else if(a==='help')help()});
+    if(a==='prev')prev();else if(a==='next')next();else if(a==='full')full();else if(a==='pres')presenter();else if(a==='black')black();else if(a==='ov')overview();else if(a==='help')help()});
+  ov.addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick=+b.dataset.i;pickGo()}});
+  ov.addEventListener('focusin',e=>{const b=e.target.closest('button');if(b&&+b.dataset.i!==pick)mark(+b.dataset.i)});
   $('help').addEventListener('click',e=>{e.stopPropagation();help(false)});
   $('black').addEventListener('click',e=>{e.stopPropagation();black()});
   /* 點畫面左邊四分之一回上一頁，其他地方下一頁；觸控可左右滑動 */
   let sx=null;
   document.addEventListener('pointerdown',e=>{sx=e.pointerType==='mouse'?null:e.clientX});
-  document.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>60){dx<0?next():prev();e.preventDefault()}});
+  document.addEventListener('pointerup',e=>{if(sx===null||!ov.hidden)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>60){dx<0?next():prev();e.preventDefault()}});
   $('stage').addEventListener('click',e=>{e.clientX<innerWidth*.25?prev():next()});
   addEventListener('pagehide',()=>{try{if(pres&&!pres.closed)pres.close()}catch(e){}});
   const h=parseInt((location.hash||'').slice(1),10);
@@ -3955,7 +4119,9 @@ function PRESENTER(){
     $('cur').innerHTML=M.svgOf(i);
     $('nxt').innerHTML=i+1<M.N?M.svgOf(i+1):'<div class="end">簡報結束</div>';
     $('nxtHd').textContent=i+1<M.N?`下一頁　${(M.title(i+1)||'').slice(0,24)}`:'下一頁';
-    const n=M.notes(i);$('notes').textContent=n||'（這一頁沒有逐字稿）';$('notes').classList.toggle('none',!n);$('notes').scrollTop=0;
+    const n=M.notes(i);$('notes').textContent=n||'（這一頁沒有逐字稿）';
+    /* textContent 已經跳脫過，再把 **重點** 換成粗體 */
+    $('notes').innerHTML=$('notes').innerHTML.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');$('notes').classList.toggle('none',!n);$('notes').scrollTop=0;
     $('cnt').textContent=(i+1)+' / '+M.N;$('ttl').textContent=M.title(i)||M.deck;
     if(i>0&&!running&&!acc)start();
   }
@@ -3993,7 +4159,7 @@ button{background:#33363c;color:#eee;border:1px solid #4a4e55;border-radius:8px;
 #right{display:flex;flex-direction:column;gap:8px;min-height:0}#nxt{aspect-ratio:${W}/${H};width:min(100%,calc(30vh * ${f1(W/H)}));max-height:34vh;align-self:center;flex:none;background:#000;border-radius:8px;overflow:hidden;opacity:.9}
 .end{height:100%;display:grid;place-items:center;color:#888}
 #nh{display:flex;align-items:center;gap:6px}#nh span{margin-right:auto}
-#notes{flex:1;min-height:0;overflow:auto;background:#24262b;border-radius:8px;padding:14px 16px;font-size:22px;line-height:1.7;white-space:pre-wrap}#notes.none{color:#888}
+#notes{flex:1;min-height:0;overflow:auto;background:#24262b;border-radius:8px;padding:14px 16px;font-size:22px;line-height:1.7;white-space:pre-wrap}#notes.none{color:#888}#notes b{color:#ffd27a}
 #blk{display:none;background:#b03a2e;color:#fff;border-radius:6px;padding:2px 8px;font-size:13px}#blk.on{display:inline}
 </style></head><body><header><span id="ttl"></span><span id="blk">黑幕中</span><span><span class="lab">頁</span><span id="cnt" class="big"></span></span>
 <span><span class="lab">經過</span><span id="elapsed" class="big">00:00</span></span><button id="tPlay">開始</button><button id="tReset">歸零</button><span><span class="lab">時間</span><span id="clock" class="big"></span></span></header>
@@ -4004,18 +4170,20 @@ button{background:#33363c;color:#eee;border:1px solid #4a4e55;border-radius:8px;
 <title>${esc(title)}</title><style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:${PLAYER_FONT}}body.idle{cursor:none}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;touch-action:pan-y}#stage svg{width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;z-index:5;overflow:auto;background:#17181b;padding:24px 24px 84px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,${W>H?280:170}px),1fr));gap:16px;align-content:start}#ov[hidden]{display:none}
+#ov button{background:none;border:0;padding:0;font:inherit;font-size:13px;color:#ddd;text-align:left;cursor:pointer;min-width:0}#ov svg{width:100%;height:auto;aspect-ratio:${W}/${H};display:block;border-radius:6px;outline:3px solid transparent}#ov .on svg{outline-color:#ffd27a}#ov button:focus{outline:none}#ov span{display:block;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #black{position:fixed;inset:0;background:#000;z-index:5}
 #bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:2px;align-items:center;background:rgba(24,24,24,.86);color:#fff;border-radius:999px;padding:5px 8px;font-size:14px;opacity:0;transition:opacity .3s;z-index:6;white-space:nowrap}
 #bar.show{opacity:1}#bar button{background:none;border:0;color:#fff;font:inherit;padding:7px 11px;border-radius:999px;cursor:pointer}#bar button:hover{background:rgba(255,255,255,.16)}
-#num{padding:0 8px;font-variant-numeric:tabular-nums}
+#num{padding:0 8px;font-variant-numeric:tabular-nums}@media(max-width:480px){#bar{padding:4px;gap:0;font-size:13px}#bar button{padding:7px 6px}#num{padding:0 4px}}
 #hint{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(24,24,24,.86);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .5s;pointer-events:none;z-index:6}#hint.show{opacity:1}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.72);color:#fff;display:grid;place-items:center;z-index:7}#help[hidden]{display:none}
 #help div{background:#222;border-radius:14px;padding:22px 28px;line-height:2;font-size:16px}#help b{display:inline-block;min-width:150px;color:#ffd27a}
 </style></head><body>
-<div id="stage"></div><div id="black" hidden></div>
-<div id="bar"><button data-a="prev" title="上一頁（←）">◀</button><span id="num"></span><button data-a="next" title="下一頁（→）">▶</button><button data-a="full" title="全螢幕（F）">全螢幕</button><button data-a="pres" title="簡報者檢視（P）">簡報者檢視</button><button data-a="black" title="黑幕（B）">黑幕</button><button data-a="help" title="快捷鍵（?）">?</button></div>
-<div id="hint">← → 翻頁　F 全螢幕　P 簡報者檢視（逐字稿＋計時）　B 黑幕　? 說明</div>
-<div id="help" hidden><div><b>→ ↓ 空白 PgDn</b>下一頁<br><b>← ↑ PgUp</b>上一頁<br><b>數字＋Enter</b>跳到第幾頁<br><b>Home／End</b>第一頁／最後一頁<br><b>F</b>全螢幕<br><b>P</b>簡報者檢視：逐字稿、下一頁、計時<br><b>B 或 .</b>黑幕<br><b>點畫面</b>左側上一頁、其他下一頁（手機可左右滑）</div></div>
+<div id="stage"></div><div id="ov" hidden></div><div id="black" hidden></div>
+<div id="bar"><button data-a="prev" title="上一頁（←）">◀</button><span id="num"></span><button data-a="next" title="下一頁（→）">▶</button><button data-a="ov" title="總覽（O）">總覽</button><button data-a="full" title="全螢幕（F）">全螢幕</button><button data-a="pres" title="簡報者檢視（P）">簡報者檢視</button><button data-a="black" title="黑幕（B）">黑幕</button><button data-a="help" title="快捷鍵（?）">?</button></div>
+<div id="hint">← → 翻頁　O 總覽　F 全螢幕　P 簡報者檢視（逐字稿＋計時）　B 黑幕　? 說明</div>
+<div id="help" hidden><div><b>→ ↓ 空白 PgDn</b>下一頁<br><b>← ↑ PgUp</b>上一頁<br><b>數字＋Enter</b>跳到第幾頁<br><b>Home／End</b>第一頁／最後一頁<br><b>O</b>總覽：所有頁面縮圖，點了就跳過去<br><b>F</b>全螢幕<br><b>P</b>簡報者檢視：逐字稿、下一頁、計時<br><b>B 或 .</b>黑幕<br><b>點畫面</b>左側上一頁、其他下一頁（手機可左右滑）</div></div>
 <script>window.__DECK=${jsSafe({title,start,pres,slides:deck.slides,imgs:deck.imgs,presenterHtml})}<\/script>
 <script>(${PLAYER})()<\/script></body></html>`;
 }
@@ -4088,13 +4256,15 @@ const TPL_ALIAS={封面:'split',章節:'bignum',條列:'tList',方格:'tGrid',�
   中央字標:'cLockup',置中封面:'cLockup',海報字標:'cLockup',電影海報:'cLockup',字標:'cLockup',
   無圖章節:'secPlain',色塊章節:'secPlain',純色章節:'secPlain',
   文字對比:'tCompare',雙欄對比:'tCompare',優缺點:'tCompare',方案比較:'tCompare',
-  文字流程:'tSteps',文字步驟:'tSteps',純文字流程:'tSteps',步驟:'tSteps',流程:'tSteps'};
+  文字流程:'tSteps',文字步驟:'tSteps',純文字流程:'tSteps',步驟:'tSteps',流程:'tSteps',
+  甘特圖:'tGantt',甘特:'tGantt',時程表:'tGantt',進度表:'tGantt',檢核清單:'tCheck',檢核:'tCheck',待辦:'tCheck',待辦清單:'tCheck',辦理情形:'tCheck',
+  雷達:'cRadar',雷達圖:'cRadar',單圖:'figure',截圖:'figure',附圖:'figure'};
 function tplFrom(v){
   v=String(v||'').trim();if(!v)return '';
   if(TPLBY[v])return v;if(TPL_ALIAS[v])return TPL_ALIAS[v];
   const t=TPL.find(t=>t.id.toLowerCase()===v.toLowerCase())||TPL.find(t=>t.name.includes(v));return t?t.id:'';
 }
-/* 沒指定版型時依內容挑：章節數字→大數字、數字表格→圖表、表格→表格、第一頁→封面、只有標題→大標題、有項目→條列、只有內文→段落 */
+/* 沒指定版型時依內容挑：勾選項目→檢核清單、章節數字→大數字、數字表格→圖表、表格→表格、第一頁→封面、只有標題→大標題、有項目→條列、只有內文→段落 */
 function autoTpl(p,i,table,{chart=true}={}){
   const n=p.items.split('\n').filter(s=>s.trim()).length;
   if(p.number&&n<=1)return 'bignum';
@@ -4102,6 +4272,8 @@ function autoTpl(p,i,table,{chart=true}={}){
   if(table)return 'tTable';
   if(i===0&&!n)return 'split';
   if(!n&&!p.body)return 'ocean';
+  /* 「- [x]」「- [ ]」是 Markdown 的待辦寫法 */
+  if(n&&p.items.split('\n').filter(s=>s.trim()).every(s=>CHKRE.test(s)))return 'tCheck';
   if(n)return 'tList';
   return 'tText';
 }
@@ -4172,7 +4344,9 @@ $('mdFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 $('mdExport').onclick=()=>{storePage();saveBlob(new Blob([outlineOf(S.pages)],{type:'text/markdown;charset=utf-8'}),`${deckName()}_大綱.md`);toast(`已匯出 ${S.pages.length} 頁大綱`)};
 
 /* ---------- 逐字稿匯出：整份簡報的講稿（含頁碼、版型、字數與預估時間），可列印或丟給別人 ---------- */
-const notesChars=s=>String(s||'').replace(/\s/g,'').length;
+/* 逐字稿裡的 **重點** 是給講者掃視用的記號：簡報者檢視、講義、PPTX 備忘稿畫成粗體，字數不計星號 */
+const NOTEB=/\*\*(.+?)\*\*/g,noteText=s=>String(s||'').replace(NOTEB,'$1'),noteHtml=s=>esc(s).replace(NOTEB,'<b>$1</b>');
+const notesChars=s=>noteText(s).replace(/\s/g,'').length;
 const notesSec=n=>Math.max(1,Math.round(n/250*60));
 const durText=s=>s>=60?`${Math.floor(s/60)} 分 ${String(s%60).padStart(2,'0')} 秒`:`${s} 秒`;
 function scriptOf(fmt){
@@ -4185,7 +4359,7 @@ function scriptOf(fmt){
     const t=String(p.notes||'').trim(),n=notesChars(t);
     const name=TPLBY[tplFor(p.tpl)]?.name||'';
     if(fmt==='txt'){
-      return `\n── 第 ${i+1} 頁｜${p.title||'（無標題）'}｜${name}｜${n} 字 · ${durText(notesSec(n))}\n\n${t||'（這一頁沒有逐字稿）'}\n`;
+      return noteText(`\n── 第 ${i+1} 頁｜${p.title||'（無標題）'}｜${name}｜${n} 字 · ${durText(notesSec(n))}\n\n${t||'（這一頁沒有逐字稿）'}\n`);
     }
     return `\n## 第 ${i+1} 頁　${p.title||'（無標題）'}\n\n*${name} · ${n} 字 · ${durText(notesSec(n))}*\n\n${(t||'（這一頁沒有逐字稿）').split('\n').join('\n\n')}\n`;
   }).join('');
@@ -4282,7 +4456,7 @@ async function readSlide(z,part,cache){
 async function readChart(z,part){
   const doc=await z.xml(part),pa=doc&&allNS(doc,'plotArea')[0];if(!pa)return null;
   const typ=[...pa.children].find(e=>/Chart$/.test(e.localName));if(!typ)return null;
-  const kind=/pie|doughnut/i.test(typ.localName)?'cPie':/line|area|scatter|radar/i.test(typ.localName)?'cLine':(kid(typ,'barDir')?.getAttribute('val')==='bar'?'cHbar':'cBar');
+  const kind=/pie|doughnut/i.test(typ.localName)?'cPie':/radar/i.test(typ.localName)?'cRadar':/line|area|scatter/i.test(typ.localName)?'cLine':(kid(typ,'barDir')?.getAttribute('val')==='bar'?'cHbar':'cBar');
   const pts=el=>{const m=new Map();for(const p of allNS(el,'pt'))m.set(+p.getAttribute('idx'),(kid(p,'v')?.textContent||'').trim());return m};
   const sers=allNS(typ,'ser').slice(0,4).map(s=>({name:allNS(kid(s,'tx'),'v').map(v=>v.textContent).join(' ').trim()||allNS(kid(s,'tx'),'t').map(v=>v.textContent).join('').trim(),cat:pts(kid(s,'cat')||kid(s,'xVal')),val:pts(kid(s,'val')||kid(s,'yVal'))}));
   if(!sers.length)return null;
@@ -4611,7 +4785,7 @@ const NOTES_MASTER=XH+`<p:notesMaster ${NS}><p:cSld><p:bg><p:bgRef idx="1001"><a
     '<p:txBody><a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0"/><a:lstStyle/><a:p><a:pPr lvl="0"/><a:r><a:rPr lang="zh-TW" altLang="en-US"/><a:t>按一下以編輯母片文字樣式</a:t></a:r></a:p></p:txBody>')+
   `</p:spTree></p:cSld>${CLRMAP}<p:notesStyle><a:lvl1pPr marL="0" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="1200" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl1pPr></p:notesStyle></p:notesMaster>`;
 function notesXml(text){
-  const paras=String(text).replace(/\r\n?/g,'\n').split('\n').map(l=>l?`<a:p><a:r><a:rPr lang="zh-TW" altLang="en-US" dirty="0"/><a:t>${xesc(l)}</a:t></a:r></a:p>`:'<a:p><a:endParaRPr lang="zh-TW" altLang="en-US" dirty="0"/></a:p>').join('');
+  const paras=String(text).replace(/\r\n?/g,'\n').split('\n').map(l=>l?'<a:p>'+l.split(NOTEB).map((t,i)=>t?`<a:r><a:rPr lang="zh-TW" altLang="en-US"${i%2?' b="1"':''} dirty="0"/><a:t>${xesc(t)}</a:t></a:r>`:'').join('')+'</a:p>':'<a:p><a:endParaRPr lang="zh-TW" altLang="en-US" dirty="0"/></a:p>').join('');
   return XH+`<p:notes ${NS}><p:cSld><p:spTree>${GRP0}`+notesPh(2,'投影片圖片版面配置區 1','<p:ph type="sldImg"/>','')+
     notesPh(3,'備忘稿版面配置區 2','<p:ph type="body" idx="1"/>','',`<p:txBody><a:bodyPr/><a:lstStyle/>${paras}</p:txBody>`)+
     '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';
@@ -4783,7 +4957,7 @@ $('ratioSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v=
   storePage();S.ratio=b.dataset.v;let n=0;for(const p of S.pages){const t=tplFor(p.tpl);if(t!==p.tpl){p.tpl=t;n++}}
   usePage(S.cur);pgCache.clear();pageChanged(`版面改成 ${S.ratio}`+(n?`，${n} 頁換成這個尺寸能用的版型（可按復原）`:''))};
 /* 逐字稿字數與唸稿時間（約每分鐘 250 字） */
-function notesCount(){const n=String(S.notes||'').replace(/\s/g,'').length,sec=Math.max(1,Math.round(n/250*60));$('notesCount').textContent=n?`${n} 字・約 ${sec>=60?Math.floor(sec/60)+' 分 ':''}${sec%60} 秒`:''}
+function notesCount(){const n=notesChars(S.notes),sec=Math.max(1,Math.round(n/250*60));$('notesCount').textContent=n?`${n} 字・約 ${sec>=60?Math.floor(sec/60)+' 分 ':''}${sec%60} 秒`:''}
 $('notes').addEventListener('input',notesCount);
 $('tplChange').onclick=()=>setTab('tpl');
 $('prevPg').onclick=()=>goPage(S.cur-1);$('nextPg').onclick=()=>goPage(S.cur+1);
@@ -4811,7 +4985,7 @@ $('handout').onclick=async()=>{
   try{
     storePage();const d=await deckSlides(),svgOf=s=>s.svg.replace(/@@IMG(\d+)@@/g,(m,k)=>d.imgs[+k]);
     const html=`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(deckName())}・講義</title><style>@page{size:A4;margin:14mm}body{margin:0;font:12pt/1.7 ${PLAYER_FONT};color:#222}.pg{break-inside:avoid;page-break-inside:avoid;margin:0 0 10mm}.pg svg{width:100%;height:auto;border:1px solid #ccc;display:block}.no{font-size:10pt;color:#666;margin:2mm 0}.nt{white-space:pre-wrap}@media screen{body{max-width:820px;margin:20px auto;padding:0 16px}}</style></head><body>`+
-      d.slides.map((s,i)=>`<div class="pg">${svgOf(s)}<div class="no">${i+1} / ${d.slides.length}</div>${s.notes?`<div class="nt">${esc(s.notes)}</div>`:''}</div>`).join('')+
+      d.slides.map((s,i)=>`<div class="pg">${svgOf(s)}<div class="no">${i+1} / ${d.slides.length}</div>${s.notes?`<div class="nt">${noteHtml(s.notes)}</div>`:''}</div>`).join('')+
       `<script>addEventListener('load',()=>setTimeout(()=>print(),400))<\/script></body></html>`;
     w.document.open();w.document.write(html);w.document.close();
   }catch(e){console.error(e);w.close();toast('講義產生失敗：'+e.message)}

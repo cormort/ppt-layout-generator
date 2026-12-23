@@ -60,7 +60,7 @@ const NOTES_MASTER=XH+`<p:notesMaster ${NS}><p:cSld><p:bg><p:bgRef idx="1001"><a
     '<p:txBody><a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0"/><a:lstStyle/><a:p><a:pPr lvl="0"/><a:r><a:rPr lang="zh-TW" altLang="en-US"/><a:t>按一下以編輯母片文字樣式</a:t></a:r></a:p></p:txBody>')+
   `</p:spTree></p:cSld>${CLRMAP}<p:notesStyle><a:lvl1pPr marL="0" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="1200" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl1pPr></p:notesStyle></p:notesMaster>`;
 function notesXml(text){
-  const paras=String(text).replace(/\r\n?/g,'\n').split('\n').map(l=>l?`<a:p><a:r><a:rPr lang="zh-TW" altLang="en-US" dirty="0"/><a:t>${xesc(l)}</a:t></a:r></a:p>`:'<a:p><a:endParaRPr lang="zh-TW" altLang="en-US" dirty="0"/></a:p>').join('');
+  const paras=String(text).replace(/\r\n?/g,'\n').split('\n').map(l=>l?'<a:p>'+l.split(NOTEB).map((t,i)=>t?`<a:r><a:rPr lang="zh-TW" altLang="en-US"${i%2?' b="1"':''} dirty="0"/><a:t>${xesc(t)}</a:t></a:r>`:'').join('')+'</a:p>':'<a:p><a:endParaRPr lang="zh-TW" altLang="en-US" dirty="0"/></a:p>').join('');
   return XH+`<p:notes ${NS}><p:cSld><p:spTree>${GRP0}`+notesPh(2,'投影片圖片版面配置區 1','<p:ph type="sldImg"/>','')+
     notesPh(3,'備忘稿版面配置區 2','<p:ph type="body" idx="1"/>','',`<p:txBody><a:bodyPr/><a:lstStyle/>${paras}</p:txBody>`)+
     '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';

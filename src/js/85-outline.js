@@ -15,13 +15,15 @@ const TPL_ALIAS={封面:'split',章節:'bignum',條列:'tList',方格:'tGrid',�
   中央字標:'cLockup',置中封面:'cLockup',海報字標:'cLockup',電影海報:'cLockup',字標:'cLockup',
   無圖章節:'secPlain',色塊章節:'secPlain',純色章節:'secPlain',
   文字對比:'tCompare',雙欄對比:'tCompare',優缺點:'tCompare',方案比較:'tCompare',
-  文字流程:'tSteps',文字步驟:'tSteps',純文字流程:'tSteps',步驟:'tSteps',流程:'tSteps'};
+  文字流程:'tSteps',文字步驟:'tSteps',純文字流程:'tSteps',步驟:'tSteps',流程:'tSteps',
+  甘特圖:'tGantt',甘特:'tGantt',時程表:'tGantt',進度表:'tGantt',檢核清單:'tCheck',檢核:'tCheck',待辦:'tCheck',待辦清單:'tCheck',辦理情形:'tCheck',
+  雷達:'cRadar',雷達圖:'cRadar',單圖:'figure',截圖:'figure',附圖:'figure'};
 function tplFrom(v){
   v=String(v||'').trim();if(!v)return '';
   if(TPLBY[v])return v;if(TPL_ALIAS[v])return TPL_ALIAS[v];
   const t=TPL.find(t=>t.id.toLowerCase()===v.toLowerCase())||TPL.find(t=>t.name.includes(v));return t?t.id:'';
 }
-/* 沒指定版型時依內容挑：章節數字→大數字、數字表格→圖表、表格→表格、第一頁→封面、只有標題→大標題、有項目→條列、只有內文→段落 */
+/* 沒指定版型時依內容挑：勾選項目→檢核清單、章節數字→大數字、數字表格→圖表、表格→表格、第一頁→封面、只有標題→大標題、有項目→條列、只有內文→段落 */
 function autoTpl(p,i,table,{chart=true}={}){
   const n=p.items.split('\n').filter(s=>s.trim()).length;
   if(p.number&&n<=1)return 'bignum';
@@ -29,6 +31,8 @@ function autoTpl(p,i,table,{chart=true}={}){
   if(table)return 'tTable';
   if(i===0&&!n)return 'split';
   if(!n&&!p.body)return 'ocean';
+  /* 「- [x]」「- [ ]」是 Markdown 的待辦寫法 */
+  if(n&&p.items.split('\n').filter(s=>s.trim()).every(s=>CHKRE.test(s)))return 'tCheck';
   if(n)return 'tList';
   return 'tText';
 }

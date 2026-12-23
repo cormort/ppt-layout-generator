@@ -82,7 +82,7 @@ async function readSlide(z,part,cache){
 async function readChart(z,part){
   const doc=await z.xml(part),pa=doc&&allNS(doc,'plotArea')[0];if(!pa)return null;
   const typ=[...pa.children].find(e=>/Chart$/.test(e.localName));if(!typ)return null;
-  const kind=/pie|doughnut/i.test(typ.localName)?'cPie':/line|area|scatter|radar/i.test(typ.localName)?'cLine':(kid(typ,'barDir')?.getAttribute('val')==='bar'?'cHbar':'cBar');
+  const kind=/pie|doughnut/i.test(typ.localName)?'cPie':/radar/i.test(typ.localName)?'cRadar':/line|area|scatter/i.test(typ.localName)?'cLine':(kid(typ,'barDir')?.getAttribute('val')==='bar'?'cHbar':'cBar');
   const pts=el=>{const m=new Map();for(const p of allNS(el,'pt'))m.set(+p.getAttribute('idx'),(kid(p,'v')?.textContent||'').trim());return m};
   const sers=allNS(typ,'ser').slice(0,4).map(s=>({name:allNS(kid(s,'tx'),'v').map(v=>v.textContent).join(' ').trim()||allNS(kid(s,'tx'),'t').map(v=>v.textContent).join('').trim(),cat:pts(kid(s,'cat')||kid(s,'xVal')),val:pts(kid(s,'val')||kid(s,'yVal'))}));
   if(!sers.length)return null;
